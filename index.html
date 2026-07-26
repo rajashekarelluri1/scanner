@@ -74,7 +74,6 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);
 .btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
 .btn-ghost:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;filter:none}
-.menu-toggle{display:none}
 
 /* hero */
 .hero{position:relative;padding:78px 0 40px}
@@ -265,7 +264,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .crop-handle{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:rgba(255,255,255,.92);
   border:3px solid var(--blue);cursor:grab;box-shadow:0 3px 10px rgba(0,0,0,.35);touch-action:none;z-index:2}
 .crop-handle::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--cyan)}
+.crop-handle.edge{width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:6px}
+.crop-handle.edge::after{inset:5px;border-radius:2px}
 .crop-handle:active{cursor:grabbing;transform:scale(1.12)}
+#mainCanvas{cursor:zoom-in}
 .crop-actions{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:none;gap:9px;z-index:40;
   background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--glass-brd);padding:8px;border-radius:15px;box-shadow:var(--shadow)}
 .crop-actions.show{display:flex}
@@ -290,11 +292,37 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 }
 @media (max-width:760px){
   .nav-links{display:none}
-  .menu-toggle{display:grid}
   .hero-grid{grid-template-columns:1fr;gap:20px}
-  .scan-stage{height:360px}
+  .scan-stage{height:340px}
   .f-grid,.steps,.foot-top{grid-template-columns:1fr}
-  .hero{padding-top:44px}
+  .hero{padding-top:40px}
+  .crop-handle{width:36px;height:36px;margin:-18px 0 0 -18px}
+  .crop-handle::after{inset:10px}
+  .crop-handle.edge{width:30px;height:30px;margin:-15px 0 0 -15px}
+}
+@media (max-width:560px){
+  .wrap{padding:0 15px}
+  section{padding:50px 0}
+  .studio-sec{padding-top:26px}
+  .hero{padding-top:30px}
+  .hero h1{font-size:29px}
+  .hero p.sub{font-size:15px}
+  .eyebrow{font-size:12px}
+  .nav-cta .btn{padding:9px 14px;font-size:13.5px}
+  .brand span{display:none}
+  .hero-cta .btn{flex:1;justify-content:center;min-width:calc(50% - 6px)}
+  .trust{gap:16px}
+  .trust .t b{font-size:19px}
+  .studio{border-radius:18px}
+  .studio-top{padding:12px 14px}
+  .studio-top .title{font-size:15px}
+  .stage{padding:14px;min-height:360px}
+  #mainCanvas{max-height:62vh}
+  .rail{padding:11px 9px}
+  .panel{padding:16px 14px}
+  .sec-head{margin-bottom:34px}
+  .sec-head h2{font-size:24px}
+  .f-card{padding:22px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
@@ -337,7 +365,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     <div>
       <span class="eyebrow"><span class="dot"></span> AI-Powered Document Scanning</span>
       <h1>Transform any document into a <span class="grad-text">perfect digital scan</span></h1>
-      <p class="sub">Smart scanning with automatic enhancement, edge cleanup, shadow-lifting, OCR text extraction, and instant PDF export — all running privately in your browser. Nothing leaves your device.</p>
+      <p class="sub">Enhance, straighten, and clean up any document, then export to PDF — all privately in your browser.</p>
       <div class="hero-cta">
         <button class="btn btn-primary" onclick="goStudio()">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
@@ -381,7 +409,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     <div class="sec-head reveal">
       <span class="eyebrow"><span class="dot"></span> Live tool — no sign-up</span>
       <h2>Your scan studio</h2>
-      <p>Upload, capture from camera, or drag files in. Enhance, extract text, and export to PDF — right here.</p>
+      <p>Upload, capture, or drop a file. Tap the image to crop, then export to PDF.</p>
     </div>
     <div class="studio reveal">
       <div class="studio-top">
@@ -418,10 +446,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
             <canvas id="mainCanvas"></canvas>
             <div class="crop-overlay" id="cropOverlay">
               <svg class="crop-svg" id="cropSvg" preserveAspectRatio="none"><path id="cropMask" fill-rule="evenodd" fill="rgba(6,12,28,.5)"></path><polygon id="cropPoly" fill="none" stroke="#06B6D4" stroke-width="2" stroke-dasharray="7 5"></polygon></svg>
-              <div class="crop-handle" data-i="0"></div>
-              <div class="crop-handle" data-i="1"></div>
-              <div class="crop-handle" data-i="2"></div>
-              <div class="crop-handle" data-i="3"></div>
+              <div class="crop-handle corner" data-corner="0"></div>
+              <div class="crop-handle corner" data-corner="1"></div>
+              <div class="crop-handle corner" data-corner="2"></div>
+              <div class="crop-handle corner" data-corner="3"></div>
+              <div class="crop-handle edge" data-edge="0"></div>
+              <div class="crop-handle edge" data-edge="1"></div>
+              <div class="crop-handle edge" data-edge="2"></div>
+              <div class="crop-handle edge" data-edge="3"></div>
             </div>
           </div>
           <div class="crop-actions" id="cropActions">
@@ -481,7 +513,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
         </div>
       </div>
     </div>
-    <p style="text-align:center;color:var(--muted);font-size:12.6px;margin-top:14px">Tip: camera works best when you open this file directly in your browser. All processing happens on your device.</p>
+    <p style="text-align:center;color:var(--muted);font-size:12.6px;margin-top:14px">Tap the scanned image to crop it. Everything runs on your device — nothing is uploaded.</p>
   </div>
   <input type="file" id="fileInput" accept="image/*" multiple hidden>
 </section>
@@ -493,7 +525,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     <div class="sec-head reveal">
       <span class="eyebrow"><span class="dot"></span> Core capabilities</span>
       <h2>Everything you need for clean scans</h2>
-      <p>Genuine, on-device processing that turns a quick phone photo into a document you'd be proud to send.</p>
+      <p>On-device processing that turns a phone photo into a clean scan.</p>
     </div>
     <div class="f-grid" id="featureGrid"></div>
   </div>
@@ -558,7 +590,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     <div class="foot-top">
       <div>
         <a class="brand" href="#top"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg></span>Elluri Rajashekar Scanner</a>
-        <p>Professional-quality document scanning with intelligent enhancement, automatic cleanup, and secure PDF generation — built with a privacy-first architecture. Your documents are processed on your device and your data stays with you.</p>
+        <p>Professional document scanning with automatic enhancement and secure PDF export. Processed on your device — your data stays with you.</p>
       </div>
       <div class="foot-col">
         <h4>Product</h4>
@@ -570,9 +602,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       </div>
     </div>
     <div class="foot-legal">
-      <b>© 2026 Elluri Rajashekar Scanner. All Rights Reserved.</b><br>
-      Designed, Developed, and Maintained by Elluri Rajashekar. Powered by advanced AI document processing technology — delivering professional-quality scanning with intelligent enhancement, automatic correction, shadow removal, and secure PDF generation.<br>
-      Privacy-first architecture. Your documents are processed securely on your device, and your data remains protected.
+      <b>© 2026 Elluri Rajashekar Scanner. All rights reserved.</b><br>
+      Designed and developed by Elluri Rajashekar. Documents are processed privately on your device.
     </div>
   </div>
 </footer>
@@ -946,13 +977,14 @@ function exportPDF(){
 }
 
 /* ============ CROP & STRAIGHTEN ============ */
-let cropping=false, quad=[], activeH=-1;
+let cropping=false, quad=[], drag=null;
 const cropOverlay=document.getElementById('cropOverlay');
 const cropActions=document.getElementById('cropActions');
 const cropSvg=document.getElementById('cropSvg');
 const cropPoly=document.getElementById('cropPoly');
 const cropMask=document.getElementById('cropMask');
-const handles=[...cropOverlay.querySelectorAll('.crop-handle')];
+const cornerEls=[...cropOverlay.querySelectorAll('.crop-handle.corner')];
+const edgeEls=[...cropOverlay.querySelectorAll('.crop-handle.edge')];
 
 // rotation-only copy of a page's source (matches processToCanvas dimensions)
 function getRotated(page){
@@ -977,7 +1009,7 @@ function enterCrop(){
   window.addEventListener('resize',drawCrop);
 }
 function cancelCrop(){
-  cropping=false;activeH=-1;
+  cropping=false;drag=null;
   cropOverlay.classList.remove('show');cropActions.classList.remove('show');
   window.removeEventListener('resize',drawCrop);
 }
@@ -993,23 +1025,37 @@ function drawCrop(){
   cropSvg.setAttribute('viewBox',`0 0 ${rect.width} ${rect.height}`);
   cropPoly.setAttribute('points',pts.map(p=>p.join(',')).join(' '));
   cropMask.setAttribute('d',`M0 0H${rect.width}V${rect.height}H0Z M${pts[0][0]} ${pts[0][1]}L${pts[1][0]} ${pts[1][1]}L${pts[2][0]} ${pts[2][1]}L${pts[3][0]} ${pts[3][1]}Z`);
-  handles.forEach((hd,i)=>{hd.style.left=pts[i][0]+'px';hd.style.top=pts[i][1]+'px';});
+  cornerEls.forEach((hd,i)=>{hd.style.left=pts[i][0]+'px';hd.style.top=pts[i][1]+'px';});
+  edgeEls.forEach((hd,j)=>{const a=pts[j],b=pts[(j+1)%4];hd.style.left=(a[0]+b[0])/2+'px';hd.style.top=(a[1]+b[1])/2+'px';});
 }
 cropOverlay.addEventListener('pointerdown',e=>{
   const hd=e.target.closest('.crop-handle');if(!hd)return;
-  activeH=+hd.dataset.i;try{hd.setPointerCapture(e.pointerId);}catch(_){}
+  const rect=mainCanvas.getBoundingClientRect();
+  const cx=(e.clientX-rect.left)/(rect.width/mainCanvas.width);
+  const cy=(e.clientY-rect.top)/(rect.height/mainCanvas.height);
+  if(hd.dataset.corner!==undefined){drag={kind:'corner',idx:+hd.dataset.corner};}
+  else{drag={kind:'edge',j:+hd.dataset.edge,start:{x:cx,y:cy},snap:quad.map(p=>({x:p.x,y:p.y}))};}
+  try{hd.setPointerCapture(e.pointerId);}catch(_){}
   e.preventDefault();
 });
 cropOverlay.addEventListener('pointermove',e=>{
-  if(activeH<0)return;
+  if(!drag)return;
   const rect=mainCanvas.getBoundingClientRect();
   const sx=rect.width/mainCanvas.width,sy=rect.height/mainCanvas.height;
-  let x=(e.clientX-rect.left)/sx,y=(e.clientY-rect.top)/sy;
-  x=Math.max(0,Math.min(mainCanvas.width,x));y=Math.max(0,Math.min(mainCanvas.height,y));
-  quad[activeH]={x,y};drawCrop();
+  const cx=(e.clientX-rect.left)/sx, cy=(e.clientY-rect.top)/sy;
+  const W=mainCanvas.width,H=mainCanvas.height,cl=(v,m)=>v<0?0:v>m?m:v;
+  if(drag.kind==='corner'){
+    quad[drag.idx]={x:cl(cx,W),y:cl(cy,H)};
+  }else{
+    const dx=cx-drag.start.x,dy=cy-drag.start.y,j=drag.j,k=(j+1)%4;
+    quad[j]={x:cl(drag.snap[j].x+dx,W),y:cl(drag.snap[j].y+dy,H)};
+    quad[k]={x:cl(drag.snap[k].x+dx,W),y:cl(drag.snap[k].y+dy,H)};
+  }
+  drawCrop();
 });
-cropOverlay.addEventListener('pointerup',()=>activeH=-1);
-cropOverlay.addEventListener('pointercancel',()=>activeH=-1);
+cropOverlay.addEventListener('pointerup',()=>drag=null);
+cropOverlay.addEventListener('pointercancel',()=>drag=null);
+mainCanvas.addEventListener('click',()=>{ if(!cropping && selected>=0) enterCrop(); });
 
 // solve 3x3 homography mapping from[4] -> to[4]
 function solveH(from,to){
