@@ -2312,18 +2312,46 @@ PM.addTool({id:'delete',cats:['organize'],icon:'trash',name:'Delete Pages',desc:
       ctx.showResult({title:'Pages deleted',message:`Removed ${new Set(idx).size} page(s); ${src.getPageCount()} remain.`,outputs:[{name:outName(st.entry.name,'pages_removed','pdf'),blob}],notes:PM.encNote(st.entry)});
     }});
   }});
-PM.addTool({id:'rotate',cats:['organize'],icon:'rotate',name:'Rotate PDF',desc:'Rotate individual pages or the whole document by 90°, 180° or 270°.',keys:'turn orientation',
+PM.addTool({id:'rotate',cats:['organize'],icon:'rotate',name:'Rotate PDF',desc:'Rotate each page on its own, selected pages, a custom range or all pages.',keys:'turn orientation',
+  long:'Every page has its own rotate buttons. You can also select pages (or type a custom range) and rotate only those. Only the pages you change are rotated — everything else stays exactly as it is.',
   setup(ctx){
-    let ang=90;const seg=F.seg([[90,'90° right'],[180,'180°'],[270,'90° left']],90,v=>{ang=v;prev();});
-    let stRef=null;const prev=()=>{if(!stRef||!stRef.grid)return;const sel=new Set(stRef.grid.selected.map(i=>i.key));const all=!sel.size;[...stRef.grid.el.children].forEach(c=>{const cv=c.querySelector('canvas');if(cv)cv.style.transform=`rotate(${all||sel.has(c.dataset.key)?ang:0}deg)`;});};
-    stRef=selectionTool(ctx,{label:'Rotate pages',rotatePreview:prev,extra:h('div',{class:'pm-group'},h('label',{class:'pm-label'},'Angle'),seg,F.note('No selection = rotate all pages. Thumbnails preview the result.')),async run(st,idx){
-      const L=await PM.need('pdflib');PM.busy.show('Rotating…');const src=await PM.libOpen(st.entry);const list=idx||[...Array(src.getPageCount()).keys()];
-      list.forEach(i=>{const p=src.getPage(i);p.setRotation(L.degrees((p.getRotation().angle+ang)%360));});
-      const blob=await PM.savePdf(src);PM.busy.hide();
-      ctx.showResult({title:'Pages rotated',message:`Rotated ${list.length} page(s) by ${ang===270?'90° left':ang+'°'}.`,outputs:[{name:outName(st.entry.name,'rotated','pdf'),blob}],notes:PM.encNote(st.entry)});
-    }});
-    const mo=new MutationObserver(()=>prev());mo.observe(ctx.main,{childList:true,subtree:true});
-    return {destroy(){mo.disconnect();}};
+    let st=null;const rot={};// page index -> added degrees
+    const ang=i=>rot[i]||0;
+    const turn=(idxs,d)=>{idxs.forEach(i=>rot[i]=((ang(i)+d)%360+360)%360);paint();};
+    const grid=PM.thumbGrid({onSelect:()=>{if(!rIn._typing)rIn.value=PM.toRangeStr(grid.selectedIdx);upd();},
+      actions:[['rotl','Rotate this page left',it=>turn([it.idx],-90)],['rotate','Rotate this page right',it=>turn([it.idx],90)]]});
+    function paint(){[...grid.el.children].forEach(c=>{const i=+c.dataset.key.slice(1);const cv=c.querySelector('canvas');if(cv){cv.style.transform=`rotate(${ang(i)}deg)`;cv.style.maxWidth=ang(i)%180?'120px':'';cv.style.maxHeight=ang(i)%180?'120px':'';}
+      const l=c.querySelector('.lbl');if(l)l.textContent=`Page ${i+1}`+(ang(i)?` · ${ang(i)===270?'90° left':ang(i)===90?'90° right':'180°'}`:'');c.style.borderColor=ang(i)&&!c.classList.contains('sel')?'#f59e0b':'';});upd();}
+    const mo=new MutationObserver(()=>{mo.disconnect();paint();mo.observe(grid.el,{childList:true,subtree:true});});mo.observe(grid.el,{childList:true,subtree:true});
+    const holder=h('div',{style:{marginTop:'14px',display:'none'}});
+    const up=PM.uploader({accept:'pdf',onChange:async fs=>{ctx.clearResult();Object.keys(rot).forEach(k=>delete rot[k]);if(st&&st.pdf)st.pdf.destroy();st=null;holder.style.display='none';if(!fs[0])return;
+      try{PM.busy.show('Opening PDF…');const pdf=await PM.pdfjsOpen(fs[0]);PM.busy.hide();st={entry:fs[0],pdf};grid.set(PM.thumbItems(pdf));holder.style.display='';cnt.textContent=`${pdf.numPages} page${pdf.numPages>1?'s':''}`;paint();}
+      catch(e){PM.busy.hide();PM.toast(PM.friendlyError(e).message,'error');up.clear();}}});
+    const cnt=h('b',{style:{fontSize:'13px',marginRight:'6px'}});
+    const B=(ic,l,fn)=>h('button',{class:'pm-btn-sm',html:icon(ic)+' '+l,onclick:fn});
+    holder.append(h('div',{class:'pm-toolbar'},cnt,B('check','Select all',()=>grid.selectAll()),B('x','None',()=>grid.selectNone()),B('grid','Odd',()=>grid.selectWhere(i=>i.idx%2===0)),B('grid','Even',()=>grid.selectWhere(i=>i.idx%2===1)),h('span',{class:'sep'}),B('reset','Reset all',()=>{Object.keys(rot).forEach(k=>delete rot[k]);paint();})),grid.el,
+      F.note('Hover a page (or tap it on a phone) and use its ↺ ↻ buttons to rotate just that page. Changed pages get an orange border.'));
+    ctx.main.append(up.root,holder);
+    // custom range + angle for selected pages
+    const rIn=F.input({placeholder:'e.g. 3  or  1-3, 7, 9-end'});
+    rIn.addEventListener('input',()=>{rIn._typing=true;});
+    rIn.addEventListener('change',()=>{rIn._typing=false;if(!st)return;if(!rIn.value.trim()){grid.selectNone();return;}try{const idx=PM.parseRange(rIn.value,st.pdf.numPages);grid.select(idx.map(i=>'p'+i));}catch(e){PM.toast(e.message,'error');}});
+    const getSel=()=>{if(!st){PM.toast('Add a PDF first.','warn');return null;}let idx=grid.selectedIdx;if(rIn.value.trim()){try{idx=PM.parseRange(rIn.value,st.pdf.numPages);}catch(e){PM.toast(e.message,'error');return null;}}if(!idx.length){PM.toast('Select pages (click thumbnails) or type a page range first.','warn');return null;}return idx;};
+    const info=h('div',{class:'pm-note info'});
+    function upd(){if(!st){info.textContent='Add a PDF to start.';return;}const ch=Object.keys(rot).filter(k=>rot[k]).map(Number).sort((a,b)=>a-b);info.innerHTML=ch.length?`<b>${ch.length}</b> page(s) will be rotated: ${PM.toRangeStr(ch)}. All other pages stay unchanged.`:'No pages rotated yet.';}
+    const RB=(l,d)=>h('button',{type:'button',onclick:()=>{const s=getSel();if(s)turn(s,d);}},l);
+    const AB=(l,d)=>h('button',{type:'button',onclick:()=>{if(!st)return PM.toast('Add a PDF first.','warn');turn([...Array(st.pdf.numPages).keys()],d);}},l);
+    ctx.side.append(h('h4',null,'Selected / custom pages'),F.field('Pages',rIn,'Click thumbnails or type a custom range, then pick a direction.'),h('div',{class:'pm-seg pm-group'},RB('↺ 90° left',-90),RB('180°',180),RB('↻ 90° right',90)),
+      h('h4',null,'Whole document'),h('div',{class:'pm-seg pm-group'},AB('All ↺ left',-90),AB('All 180°',180),AB('All ↻ right',90)),info,h('div',{style:{height:'12px'}}),
+      ctx.runButton('Save rotated PDF',async()=>{
+        if(!st)throw new PM.PMError('Add a PDF first.','No file');const ch=Object.keys(rot).filter(k=>rot[k]).map(Number);if(!ch.length)throw new PM.PMError('Rotate at least one page first — use a page’s ↺ ↻ buttons or select pages and choose a direction.','Nothing rotated');
+        const L=await PM.need('pdflib');PM.busy.show('Rotating…');const doc=await PM.libOpen(st.entry);
+        ch.forEach(i=>{const pg=doc.getPage(i);pg.setRotation(L.degrees(((pg.getRotation().angle+rot[i])%360+360)%360));});
+        const blob=await PM.savePdf(doc);PM.busy.hide();
+        ctx.showResult({title:'Pages rotated',message:`Rotated ${ch.length} page(s): ${PM.toRangeStr(ch)}. Other pages unchanged.`,outputs:[{name:outName(st.entry.name,'rotated','pdf'),blob}],notes:PM.encNote(st.entry)});
+      }));
+    upd();
+    return {destroy(){mo.disconnect();grid.destroy();if(st&&st.pdf)st.pdf.destroy();}};
   }});
 
 /* ---------- PAGE MANAGER (organize workspace) ---------- */
