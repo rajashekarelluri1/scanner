@@ -589,6 +589,14 @@ html[data-theme="dark"] .pm-lib-badge.warn{color:#fbbf24}
 }
 #pdfMaster .btn svg,.pm-modal .btn svg,.pm-busy .btn svg{width:17px;height:17px;flex-shrink:0}
 #pdfMaster .pm-run svg{width:19px;height:19px}
+@media (max-width:1180px){.nav-links{gap:16px!important}.nav-links a{font-size:13.6px!important}.nav-links a.pm-link svg{display:none}}
+@media (max-width:900px) and (min-width:761px){.nav-links a[href="#docs"],.nav-links a[href="#faq"]{display:none}}
+.nav-links a{white-space:nowrap}
+.brand{white-space:nowrap}
+@media (max-width:1500px){.brand > span:not(.logo){display:none}.nav-links{gap:18px!important}}
+@media (max-width:1060px) and (min-width:761px){.nav-links a[href="#docs"],.nav-links a[href="#how"]{display:none}}
+@media (max-width:900px) and (min-width:761px){.nav-links a[href="#faq"],.nav-links a[href="#features"]{display:none}}
+@media (min-width:561px){.nav-cta .btn{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -607,12 +615,14 @@ html[data-theme="dark"] .pm-lib-badge.warn{color:#fbbf24}
       <a href="#features">Features</a>
       <a href="#studio">Scan Studio</a>
       <a href="#pdf-master" class="pm-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M8.5 13.5h1.2a1.2 1.2 0 0 0 0-2.4H8.5V16M13 11.1V16h.9a1.6 1.6 0 0 0 1.6-1.6v-1.7a1.6 1.6 0 0 0-1.6-1.6z"/></svg>PDF_Master</a>
+      <a href="#photo-tools" class="pm-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>Photo Studio</a>
       <a href="#how">How it works</a>
       <a href="#docs">Documents</a>
       <a href="#faq">FAQ</a>
     </nav>
     <div class="nav-cta">
       <a class="icon-btn pm-nav-mobile" href="#pdf-master" aria-label="Open PDF_Master" title="PDF_Master"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M8.5 13.5h1.2a1.2 1.2 0 0 0 0-2.4H8.5V16M13 11.1V16h.9a1.6 1.6 0 0 0 1.6-1.6v-1.7a1.6 1.6 0 0 0-1.6-1.6z"/></svg></a>
+      <a class="icon-btn pm-nav-mobile" href="#photo-tools" aria-label="Open Photo Studio" title="Photo Studio"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></a>
       <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
         <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       </button>
@@ -868,7 +878,7 @@ html[data-theme="dark"] .pm-lib-badge.warn{color:#fbbf24}
       </div>
       <div class="foot-col">
         <h4>Product</h4>
-        <a href="#features">Features</a><a href="#studio">Scan Studio</a><a href="#pdf-master">PDF_Master</a><a href="#how">How it works</a><a href="#docs">Documents</a>
+        <a href="#features">Features</a><a href="#studio">Scan Studio</a><a href="#pdf-master">PDF_Master</a><a href="#photo-tools">Photo Studio</a><a href="#how">How it works</a><a href="#docs">Documents</a>
       </div>
       <div class="foot-col">
         <h4>Resources</h4>
@@ -1819,7 +1829,11 @@ function renderWorking(){
 }
 
 /* ---------- registry ---------- */
-PM.addCat=(id,name,desc,ic)=>PM.cats.push({id,name,desc,ic});
+PM.addCat=(id,name,desc,ic,space)=>PM.cats.push({id,name,desc,ic,space:space||'pdf'});
+PM.space='pdf';
+const SPACES={pdf:{hash:'#pdf-master',title:'PDF_Master',icon:'pdf',sub:n=>`${n} PDF tools · private, on-device processing`,search:'Search tools — e.g. merge, compress, OCR, sign…',drop:'Drop PDFs, images or documents'},photo:{hash:'#photo-tools',title:'Photo Studio',icon:'image',sub:n=>`${n} photo tools · HD quality, nothing uploaded`,search:'Search photo tools — e.g. collage, resize, compress, cm…',drop:'Drop photos'}};
+PM.SPACES=SPACES;const spaceHash=()=>SPACES[PM.space].hash;PM.spaceHash=spaceHash;
+const spaceCats=sp=>PM.cats.filter(c=>c.space===sp);
 PM.addTool=t=>{PM.tools.push(t);return t;};
 
 /* ---------- uploader component ---------- */
@@ -1934,7 +1948,7 @@ function openTool(id,push=true){
   $('#pmDash').classList.add('pm-hidden');
   const view=$('#pmTool');view.classList.remove('pm-hidden');view.innerHTML='';
   const head=h('div',{class:'pm-tool-head'},
-    h('button',{class:'pm-back',title:'All tools',html:icon('back'),onclick:()=>{location.hash='#pdf-master';}}),
+    h('button',{class:'pm-back',title:'All tools',html:icon('back'),onclick:()=>{location.hash=spaceHash();}}),
     h('div',{class:'ic',html:icon(t.icon)}),
     h('div',{style:{flex:1,minWidth:'220px'}},h('h2',null,t.name),h('p',{html:t.long||t.desc}),
       h('div',{style:{marginTop:'8px'}},h('span',{class:'pm-lib-badge',html:'● Processed on your device'}),t.limit?h('span',{class:'pm-lib-badge warn',text:t.limit}):null)));
@@ -1951,7 +1965,7 @@ function openTool(id,push=true){
   try{ const r=t.setup(ctx); if(r&&r.destroy) current.destroy=r.destroy; }
   catch(e){ console.error(e); main.append(F.note('This tool failed to load: '+esc(e.message),'danger')); }
   if(push) window.scrollTo({top:0,behavior:'smooth'});
-  document.title=t.name+' — PDF_Master';
+  document.title=t.name+' — '+SPACES[PM.space].title;
 }
 PM.openTool=openTool;
 async function runSafe(btn,fn){
@@ -2090,14 +2104,15 @@ PM.ptFromEvent=(e,canvas)=>{const r=canvas.getBoundingClientRect();return {x:(e.
 
 /* ---------- dashboard ---------- */
 function buildDash(){
-  const d=$('#pmDash');d.innerHTML='';
-  const search=h('input',{type:'search',placeholder:'Search tools — e.g. merge, compress, OCR, sign…','aria-label':'Search PDF tools'});
+  const d=$('#pmDash');d.innerHTML='';d.dataset.space=PM.space;const SP=SPACES[PM.space];const CATS=spaceCats(PM.space);
+  const nTools=PM.tools.filter(t=>(t.cats||[t.cat]).some(c=>CATS.some(x=>x.id===c))).length;
+  const search=h('input',{type:'search',placeholder:SP.search,'aria-label':'Search tools'});
   const top=h('div',{class:'pm-top'},
-    h('div',{class:'pm-title'},h('span',{class:'badge',html:icon('pdf').replace('stroke="currentColor"','stroke="#fff"')}),h('div',null,h('h1',null,'PDF_Master'),h('p',null,`${PM.tools.length} PDF tools · private, on-device processing`))),
+    h('div',{class:'pm-title'},h('span',{class:'badge',html:icon(SP.icon).replace('stroke="currentColor"','stroke="#fff"')}),h('div',null,h('h1',null,SP.title),h('p',null,SP.sub(nTools)))),
     h('div',{class:'pm-search',html:icon('search')},search));
   // hero: drop + recent
   const dropIn=h('input',{type:'file',hidden:true,multiple:true});
-  const drop=h('div',{class:'pm-drop',tabindex:0,role:'button'},h('div',{class:'ic',html:icon('upload')}),h('h3',null,'Drop PDFs, images or documents'),h('p',null,'Files are loaded as working files, then pick a tool. Nothing is uploaded to a server.'),dropIn);
+  const drop=h('div',{class:'pm-drop',tabindex:0,role:'button'},h('div',{class:'ic',html:icon('upload')}),h('h3',null,SP.drop),h('p',null,'Files are loaded as working files, then pick a tool. Nothing is uploaded to a server.'),dropIn);
   drop.onclick=()=>dropIn.click();drop.onkeydown=e=>{if(e.key==='Enter')dropIn.click();};
   const take=async fl=>{const out=[];for(const f of fl){try{out.push(await readFile(f));}catch(e){toast(friendlyError(e).message,'error');}}if(out.length){setWorking(out);out.forEach(en=>{if(isPdfBytes(en.bytes))recentAdd(en.name,new Blob([en.bytes],{type:'application/pdf'}));});toast(`${out.length} file${out.length>1?'s':''} loaded. Now choose a tool.`,'success');}};
   dropIn.onchange=()=>{take([...dropIn.files]);dropIn.value='';};
@@ -2111,22 +2126,22 @@ function buildDash(){
   const tabs=h('div',{class:'pm-tabs',role:'tablist'});
   const cats=h('div');
   const mkTab=(id,name)=>h('button',{class:'pm-tab'+(id==='all'?' active':''),'data-cat':id,onclick:e=>{$$('.pm-tab',tabs).forEach(t=>t.classList.toggle('active',t===e.currentTarget));filter();}},name);
-  tabs.append(mkTab('all','All tools'),...PM.cats.map(c=>mkTab(c.id,c.name)));
+  tabs.append(mkTab('all','All tools'),...CATS.map(c=>mkTab(c.id,c.name)));
   function filter(){
     const q=search.value.trim().toLowerCase();const cat=($('.pm-tab.active',tabs)||{}).dataset?.cat||'all';
     cats.innerHTML='';let n=0;
-    PM.cats.forEach(c=>{
+    CATS.forEach(c=>{
       if(cat!=='all'&&cat!==c.id)return;
       const ts=PM.tools.filter(t=>(t.cats||[t.cat]).includes(c.id)&&(!q||(t.name+' '+t.desc+' '+(t.keys||'')).toLowerCase().includes(q)));
       if(!ts.length)return;n+=ts.length;
       const g=h('div',{class:'pm-grid'});
-      ts.forEach(t=>g.append(h('button',{class:'pm-tool-card',onclick:()=>{location.hash='#pdf-master/'+t.id;}},h('div',{class:'ic',html:icon(t.icon)}),t.tag?h('span',{class:'pm-tag'+(t.tagOk?' ok':'')},t.tag):null,h('h3',null,t.name),h('p',null,t.desc))));
+      ts.forEach(t=>g.append(h('button',{class:'pm-tool-card',onclick:()=>{location.hash=spaceHash()+'/'+t.id;}},h('div',{class:'ic',html:icon(t.icon)}),t.tag?h('span',{class:'pm-tag'+(t.tagOk?' ok':'')},t.tag):null,h('h3',null,t.name),h('p',null,t.desc))));
       cats.append(h('div',{class:'pm-cat'},h('h2',null,h('span',{html:icon(c.ic),style:{width:'20px',height:'20px',display:'inline-grid',color:'var(--blue)'}}),c.name),h('p',null,c.desc),g));
     });
     if(!n) cats.append(h('div',{class:'pm-empty'},`No tools match “${search.value}”.`));
   }
   search.addEventListener('input',filter);
-  d.append(top,h('div',{class:'pm-dash-hero'},drop,recent),working,tabs,cats);
+  d.append(top,PM.space==='pdf'?h('div',{class:'pm-dash-hero'},drop,recent):h('div',{style:{marginBottom:'26px'}},drop),working,CATS.length>1?tabs:'',cats);
   filter();renderRecent();renderWorking();
 }
 async function renderRecent(){
@@ -2140,18 +2155,19 @@ async function renderRecent(){
 function showDash(){
   if(current&&current.destroy) try{current.destroy();}catch(_){}
   current=null;$('#pmTool').classList.add('pm-hidden');$('#pmTool').innerHTML='';$('#pmDash').classList.remove('pm-hidden');
-  if(!$('#pmDash').children.length) buildDash(); else {renderRecent();renderWorking();}
-  document.title='PDF_Master — Elluri Rajashekar Scanner';
+  if(!$('#pmDash').children.length||$('#pmDash').dataset.space!==PM.space) buildDash(); else {renderRecent();renderWorking();}
+  document.title=SPACES[PM.space].title+' — Elluri Rajashekar Scanner';
 }
 
 /* ---------- router ---------- */
 const baseTitle=document.title;
 function route(){
   const hs=location.hash||'';
-  if(hs==='#pdf-master'||hs.startsWith('#pdf-master/')){
+  const sp=Object.keys(SPACES).find(k=>hs===SPACES[k].hash||hs.startsWith(SPACES[k].hash+'/'));
+  if(sp){
     const was=document.body.classList.contains('pm-active');
-    document.body.classList.add('pm-active');
-    $$('.nav-links a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#pdf-master'));
+    document.body.classList.add('pm-active');PM.space=sp;
+    $$('.nav-links a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===SPACES[sp].hash));
     const id=hs.split('/')[1];
     if(id) openTool(id); else { showDash(); if(!was) window.scrollTo({top:0}); else window.scrollTo({top:0,behavior:'smooth'}); }
   }else if(document.body.classList.contains('pm-active')){
@@ -3441,7 +3457,7 @@ function imageToPdfTool(ctx,title){
 }
 PM.addTool({id:'jpg-to-pdf',cats:['convert'],icon:'image',name:'JPG to PDF',desc:'Convert JPG photos into a PDF — one image per page.',keys:'jpeg jpg photo image',setup:ctx=>imageToPdfTool(ctx,'Drop JPG images')});
 PM.addTool({id:'png-to-pdf',cats:['convert'],icon:'image',name:'PNG to PDF',desc:'Convert PNG images (with transparency) into a PDF.',keys:'png image',setup:ctx=>imageToPdfTool(ctx,'Drop PNG images')});
-PM.addTool({id:'images-to-pdf',cats:['convert'],icon:'pages',name:'Images to PDF',desc:'Combine many images (JPG, PNG, WebP…) or Scan Studio pages into one PDF.',keys:'multiple images combine photos scan',setup:ctx=>imageToPdfTool(ctx,'Drop images — they become pages in this order')});
+PM.addTool({id:'images-to-pdf',cats:['convert','photo'],icon:'pages',name:'Images to PDF',desc:'Combine many images (JPG, PNG, WebP…) or Scan Studio pages into one PDF.',keys:'multiple images combine photos scan',setup:ctx=>imageToPdfTool(ctx,'Drop images — they become pages in this order')});
 })();
 
 /* ================= PDF_MASTER — compress, security, OCR, utilities ================= */
@@ -3507,15 +3523,37 @@ PM.addTool({id:'compress',cats:['compress'],icon:'compress',name:'Compress PDF',
     let lvl='medium';const st=PM.singlePdfTool(ctx,{thumbs:false});
     const L={low:{maxDim:2400,q:0.85,d:'Low — best quality, smaller saving'},medium:{maxDim:1600,q:0.72,d:'Medium — good balance (≈150 DPI images)'},high:{maxDim:1100,q:0.55,d:'High — smallest size, lower image quality'}};
     const desc=h('div',{style:{fontSize:'12.5px',color:'var(--muted)',marginTop:'7px'}},L.medium.d);
-    const seg=F.seg([['low','Low'],['medium','Medium'],['high','High']],'medium',v=>{lvl=v;desc.textContent=L[v].d;});
+    const tVal=F.num(500,{min:1,step:1}),tUnit=F.select([['KB','KB'],['MB','MB']],'KB');
+    const allowR=F.check('If needed, convert pages to images to reach the size (text no longer selectable)',true);
+    const custom=h('div',{style:{display:'none',marginTop:'10px'}},h('label',{class:'pm-label'},'Target file size (maximum)'),h('div',{style:{display:'grid',gridTemplateColumns:'1fr 90px',gap:'8px'}},tVal,tUnit),
+      h('div',{style:{display:'flex',flexWrap:'wrap',gap:'6px',margin:'8px 0'}},...[[100,'KB'],[200,'KB'],[500,'KB'],[1,'MB'],[2,'MB'],[5,'MB']].map(([v,u])=>h('button',{type:'button',class:'pm-btn-sm',onclick:()=>{tVal.value=v;tUnit.value=u;}},v+' '+u))),allowR);
+    const seg=F.seg([['low','Low'],['medium','Medium'],['high','High'],['custom','Custom size']],'medium',v=>{lvl=v;desc.textContent=v==='custom'?'Set the maximum file size you need (e.g. 200 KB for an upload form). The best quality that fits is chosen automatically.':L[v].d;custom.style.display=v==='custom'?'':'none';fixed.style.display=v==='custom'?'none':'';});
     const meta=F.check('Remove metadata (title, author, XMP)',true),flat=F.check('Flatten form fields',false),rast=F.check('<b>Maximum</b>: convert pages to images (text no longer selectable)',false);
-    ctx.side.append(h('div',{class:'pm-group'},h('label',{class:'pm-label'},'Compression level'),seg,desc),meta,flat,rast,h('div',{style:{height:'8px'}}),ctx.runButton('Compress PDF',async()=>{
+    const fixed=h('div',null,rast);
+    async function attemptStruct(ml,q){const d=await PM.libOpen(st.entry);if(flat.input.checked){try{d.getForm().flatten();}catch(_){}}const info=await compressImages(d,{maxDim:ml,q});if(meta.input.checked)stripMetadata(d);return {blob:await PM.savePdf(d,{useObjectStreams:true}),info};}
+    async function attemptRaster(dpi,q){const d=await rasterizeDoc(st.entry,st.pdf,{dpi,q});if(meta.input.checked)stripMetadata(d);return {blob:await PM.savePdf(d,{useObjectStreams:true}),raster:true,dpi};}
+    ctx.side.append(h('div',{class:'pm-group'},h('label',{class:'pm-label'},'Compression level'),seg,desc,custom),meta,flat,fixed,h('div',{style:{height:'8px'}}),ctx.runButton('Compress PDF',async()=>{
       PM.requirePdf(st);const orig=st.entry.size;PM.busy.show('Compressing…');let doc,info={done:0,count:0};
+      if(lvl==='custom'){
+        const target=Math.round((+tVal.value||0)*(tUnit.value==='MB'?1048576:1024));if(target<1024)throw new PM.PMError('Enter a target size of at least 1 KB.','Invalid size');
+        if(orig<=target){PM.busy.hide();ctx.showResult({title:'Already small enough',message:`The PDF is ${fmtSize(orig)}, already under ${fmtSize(target)}.`,outputs:[{name:outName(st.entry.name,'compressed','pdf'),blob:new Blob([st.entry.bytes],{type:'application/pdf'})}],stats:[['Original',fmtSize(orig)],['Target',fmtSize(target)]]});return;}
+        const steps=[[2400,.85],[2000,.78],[1600,.72],[1300,.64],[1100,.56],[900,.48],[750,.4],[600,.33],[480,.27]];
+        let best=null,res=null;
+        for(let i=0;i<steps.length;i++){PM.busy.prog(i/(steps.length+8),`Trying quality step ${i+1}… (target ${fmtSize(target)})`);const r=await attemptStruct(...steps[i]);if(!best||r.blob.size<best.blob.size)best=r;if(r.blob.size<=target){res=r;break;}
+          if(i===2&&r.info.count===0)break; /* no images to squeeze: structure won't shrink further */}
+        if(!res&&allowR.input.checked){const rs=[[150,.72],[120,.62],[100,.55],[85,.48],[72,.42],[60,.36],[50,.3],[40,.25]];
+          for(let i=0;i<rs.length;i++){PM.busy.prog((steps.length+i)/(steps.length+rs.length),`Rendering pages at ${rs[i][0]} DPI…`);const r=await attemptRaster(...rs[i]);if(r.blob.size<best.blob.size)best=r;if(r.blob.size<=target){res=r;break;}}}
+        const got=res||best;PM.busy.hide();const ok=!!res;const pct=Math.max(0,Math.round(100*(1-got.blob.size/orig)));
+        const notes=[];if(!ok)notes.push(`<b>Could not reach ${fmtSize(target)}</b> without making the PDF unreadable. This is the smallest version possible: ${fmtSize(got.blob.size)}.${allowR.input.checked?'':' Allowing “convert pages to images” may get it smaller.'}`);
+        if(got.raster)notes.push(`To fit the size, pages were converted to images at ${got.dpi} DPI — text is no longer selectable (run OCR if you need it searchable).`);
+        ctx.showResult({title:ok?'Compressed to your size':'Compressed as far as possible',message:`${fmtSize(orig)} → ${fmtSize(got.blob.size)} (target ${fmtSize(target)}).`,outputs:[{name:outName(st.entry.name,'compressed','pdf'),blob:got.blob}],
+          stats:[['Original',fmtSize(orig)],['Target',fmtSize(target)],['Result',fmtSize(got.blob.size),ok],['Saved',pct+'%',pct>0]],notes:[...notes,...PM.encNote(st.entry)]});return;
+      }
       if(rast.input.checked){doc=await rasterizeDoc(st.entry,st.pdf,{dpi:{low:150,medium:110,high:80}[lvl],q:L[lvl].q,onProg:(f,s)=>PM.busy.prog(f,s)});}
       else{doc=await PM.libOpen(st.entry);if(flat.input.checked){try{doc.getForm().flatten();}catch(_){}}info=await compressImages(doc,{...L[lvl],onProg:(f,s)=>PM.busy.prog(f,s)});}
       if(meta.input.checked)stripMetadata(doc);
       PM.busy.prog(1,'Writing optimised file…');let blob=await PM.savePdf(doc,{useObjectStreams:true});
-      let note=[];if(blob.size>=orig){blob=new Blob([st.entry.bytes],{type:'application/pdf'});note.push('This PDF is already well optimised — compressing would not make it smaller, so the original is provided unchanged. Try a higher level or the Maximum option.');}
+      let note=[];if(blob.size>=orig){blob=new Blob([st.entry.bytes],{type:'application/pdf'});note.push('This PDF is already well optimised — compressing would not make it smaller, so the original is provided unchanged. Try a higher level, Custom size or the Maximum option.');}
       PM.busy.hide();const pct=Math.max(0,Math.round(100*(1-blob.size/orig)));
       ctx.showResult({title:'PDF compressed',message:pct?`Reduced by ${pct}%.`:'No further reduction possible.',outputs:[{name:outName(st.entry.name,'compressed','pdf'),blob}],
         stats:[['Original',fmtSize(orig)],['Compressed',fmtSize(blob.size),pct>0],['Saved',pct+'%',pct>0],...(rast.input.checked?[]:[['Images optimised',`${info.done} / ${info.count}`]])],notes:[...note,...PM.encNote(st.entry)]});
@@ -3912,7 +3950,7 @@ PM.sendScansToMaster=async function(tool){
 'use strict';
 const {h,$,$$,esc,fmtSize,baseOf,outName,tick}=PM.util;const F=PM.F;const icon=PM.icon;
 PM.I.collage='<rect x="3" y="3" width="8" height="18" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>';
-PM.addCat('photo','Photo Tools','Combine photos into HD collages, or turn them into PDFs.','image');
+PM.addCat('photo','Photo Tools','Collages, resizing (cm, inch, px) and compression — all in full HD quality.','image','photo');
 
 /* ---------- layouts: cells are [x, y, w, h] fractions; grid = [cols, rows] hint for auto size ---------- */
 const G=(c,r)=>{const a=[];for(let y=0;y<r;y++)for(let x=0;x<c;x++)a.push([x/c,y/r,1/c,1/r]);return a;};
@@ -4110,6 +4148,182 @@ PM.addTool({id:'collage',cats:['photo'],icon:'collage',name:'Photo Collage Maker
     // preload working images (e.g. from dashboard drop)
     const wimgs=PM.working.filter(w=>/^(jpe?g|png|webp|gif|bmp)$/.test(w.ext));if(wimgs.length)setTimeout(()=>addFiles(wimgs.map(w=>new File([w.bytes],w.name,{type:w.type||('image/'+(w.ext==='jpg'?'jpeg':w.ext))})),-1),0);
     return {destroy(){ro.disconnect();}};
+  }});
+})();
+
+/* ================= PHOTO STUDIO — resize (cm/inch/mm/px) & compress ================= */
+(function(){
+'use strict';
+const {h,$,$$,esc,fmtSize,baseOf,tick}=PM.util;const F=PM.F;const icon=PM.icon;
+PM.I.resizeimg='<rect x="3" y="7" width="12" height="14" rx="1.5"/><path d="M13 3h8v8M21 3l-7 7"/>';
+PM.I.shrink='<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/><path d="M3 3l6 6M21 3l-6 6M3 21l6-6M21 21l-6-6"/>';
+
+/* ---------- helpers ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};})();
+/* write print resolution (DPI) into JPEG (JFIF) / PNG (pHYs) so the photo prints at the exact cm size */
+function withDpi(bytes,mime,dpi){
+  dpi=Math.round(dpi);if(!dpi)return bytes;
+  if(mime==='image/jpeg'&&bytes[2]===0xFF&&bytes[3]===0xE0&&bytes[6]===0x4A&&bytes[7]===0x46){const b=bytes.slice();b[13]=1;b[14]=dpi>>8;b[15]=dpi&255;b[16]=dpi>>8;b[17]=dpi&255;return b;}
+  if(mime==='image/png'&&bytes[12]===0x49&&bytes[13]===0x48){const ppm=Math.round(dpi/0.0254);const ch=new Uint8Array(21);const dv=new DataView(ch.buffer);dv.setUint32(0,9);ch.set([0x70,0x48,0x59,0x73],4);dv.setUint32(8,ppm);dv.setUint32(12,ppm);ch[16]=1;dv.setUint32(17,CRC(ch.subarray(4,17)));
+    const at=33;const out=new Uint8Array(bytes.length+21);out.set(bytes.subarray(0,at));out.set(ch,at);out.set(bytes.subarray(at),at+21);return out;}
+  return bytes;
+}
+PM.withDpi=withDpi;
+async function encode(canvas,mime,q,dpi){const b=await PM.canvasBlob(canvas,mime,q);if(!dpi||mime==='image/webp')return b;return new Blob([withDpi(new Uint8Array(await b.arrayBuffer()),mime,dpi)],{type:mime});}
+function webpOk(){try{return document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');}catch(_){return false;}}
+const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+function photoUploader(ctx,onChange,title){
+  const up=PM.uploader({accept:'image',multiple:true,sortable:false,title:title||'Drop photos here or click to browse',onChange});
+  const sb=h('button',{class:'pm-btn-sm',style:{marginTop:'10px'},html:icon('scan')+' Import from Scan Studio',onclick:()=>PM.runSafe(sb,async()=>{const e=await PM.scannerEntries();up.addEntries(e);PM.toast(`${e.length} scanned page(s) imported.`,'success');})});
+  ctx.main.append(up.root,sb);return up;
+}
+async function loadImg(f){const im=await PM.blobToImage(new Blob([f.bytes],{type:f.type||'image/*'}));return im;}
+const toCanvas=(im,w,hh,bg)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(hh));const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);}x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';return [c,x];};
+/* high-quality downscale (step halving) */
+function drawScaled(x,im,sx,sy,sw,sh,dx,dy,dw,dh){
+  let src=im,cw=sw,chh=sh,ox=sx,oy=sy;
+  while(cw/2>=dw*1.05&&chh/2>=dh*1.05){const [t,tx]=toCanvas(null,Math.round(cw/2),Math.round(chh/2));tx.drawImage(src,ox,oy,cw,chh,0,0,t.width,t.height);src=t;cw=t.width;chh=t.height;ox=0;oy=0;}
+  x.drawImage(src,ox,oy,cw,chh,dx,dy,dw,dh);
+}
+
+/* ======================= IMAGE RESIZE ======================= */
+const UNITS={cm:['cm',1/2.54],mm:['mm',1/25.4],in:['inch',1],px:['px',null],pct:['%',null]};
+const PRESETS=[
+  ['','— Choose a preset —'],
+  ['passport','Passport photo India · 3.5 × 4.5 cm','cm',3.5,4.5],
+  ['pan','PAN / ID photo · 2.5 × 3.5 cm','cm',2.5,3.5],
+  ['stamp','Stamp size · 2 × 2.5 cm','cm',2,2.5],
+  ['visa','US visa · 2 × 2 inch (5.1 × 5.1 cm)','in',2,2],
+  ['sig','Signature · 3.5 × 1.5 cm','cm',3.5,1.5],
+  ['4x6','Photo print · 4 × 6 inch','in',4,6],
+  ['5x7','Photo print · 5 × 7 inch','in',5,7],
+  ['a4','A4 · 21 × 29.7 cm','cm',21,29.7],
+  ['a5','A5 · 14.8 × 21 cm','cm',14.8,21],
+  ['hd','Full HD · 1920 × 1080 px','px',1920,1080],
+  ['ig','Instagram post · 1080 × 1350 px','px',1080,1350],
+];
+PM.addTool({id:'image-resize',cats:['photo'],icon:'resizeimg',name:'Resize Image',tag:'cm · inch · px',tagOk:true,
+  desc:'Set an exact size in cm, mm, inches, pixels or % — with DPI for perfect prints (passport, ID, A4…).',keys:'resize image size cm centimeter inch mm pixel dpi passport photo dimension scale',
+  long:'Choose a custom size in <b>centimetres</b>, mm, inches, pixels or percent. For printed sizes the pixel size is calculated from the DPI (300 DPI = photo-print quality) and the DPI is saved inside the file, so it prints at exactly that size.',
+  setup(ctx){
+    let files=[],imgs=[];
+    const up=photoUploader(ctx,async fs=>{files=fs;imgs=[];for(const f of fs){try{imgs.push(await loadImg(f));}catch(e){imgs.push(null);PM.toast(`“${f.name}” could not be decoded.`,'error');}}if(imgs[0]&&!touched){fromImage();}prev();});
+    const pv=h('div',{class:'pm-ba',style:{marginTop:'14px'}});ctx.main.append(pv);
+    let unit='cm',touched=false;
+    const W=F.num('',{min:0.01,step:'any'}),H=F.num('',{min:0.01,step:'any'}),dpi=F.num(300,{min:30,max:1200,step:1});const lock=F.check('Keep proportions (lock aspect ratio)',true);
+    const unitSeg=F.seg(Object.entries(UNITS).map(([k,v])=>[k,v[0]]),'cm',v=>{convertUnit(unit,v);unit=v;showDpi();prev();});
+    const preset=F.select(PRESETS.map(p=>[p[0],p[1]]),'');
+    const fit=F.select([['crop','Crop to fill exactly (centre)'],['pad','Fit inside, add background'],['stretch','Stretch to exact size']],'crop');const bg=F.color('#ffffff');
+    const fmt=F.select([['same','Same as original'],['image/jpeg','JPG'],['image/png','PNG'],...(webpOk()?[['image/webp','WebP']]:[])],'same');const q=F.range(0.5,1,0.01,0.95,v=>Math.round(v*100)+'%');
+    const pxInfo=h('div',{class:'pm-note info'});const dpiF=F.field('Resolution (DPI)',dpi,'300 DPI = sharp photo print. 600 for very fine detail.');
+    const fitF=F.field('If the shape differs from the photo',fit);const bgF=F.field('Background colour',bg);
+    function showDpi(){dpiF.style.display=UNITS[unit][1]?'':'none';fitF.style.display=lock.input.checked&&unit!=='px'?'none':'';bgF.style.display=fit.value==='pad'&&fitF.style.display!=='none'?'':'none';}
+    function nat(){return imgs[0]?{w:imgs[0].naturalWidth,h:imgs[0].naturalHeight}:null;}
+    function toPx(v,u){if(u==='px')return +v;if(u==='pct')return null;return (+v)*UNITS[u][1]*(+dpi.value||300);}
+    function fromPx(px,u){if(u==='px')return Math.round(px);return +(px/(UNITS[u][1]*(+dpi.value||300))).toFixed(2);}
+    function convertUnit(a,b){const n=nat();if(a===b)return;if(b==='pct'){W.value=100;H.value=100;return;}
+      let pw,ph;if(a==='pct'){if(!n)return;pw=n.w*(+W.value||100)/100;ph=n.h*(+H.value||100)/100;}else{pw=toPx(W.value,a);ph=toPx(H.value,a);}
+      if(pw)W.value=fromPx(pw,b);if(ph)H.value=fromPx(ph,b);}
+    function fromImage(){const n=nat();if(!n)return;if(unit==='pct'){W.value=100;H.value=100;}else{W.value=fromPx(n.w,unit);H.value=fromPx(n.h,unit);}}
+    W.addEventListener('input',()=>{touched=true;const n=nat();if(lock.input.checked&&n&&W.value){H.value=unit==='pct'?W.value:unit==='px'?Math.round(+W.value*n.h/n.w):+(+W.value*n.h/n.w).toFixed(2);}prev();});
+    H.addEventListener('input',()=>{touched=true;const n=nat();if(lock.input.checked&&n&&H.value){W.value=unit==='pct'?H.value:unit==='px'?Math.round(+H.value*n.w/n.h):+(+H.value*n.w/n.h).toFixed(2);}prev();});
+    [dpi,fit,bg].forEach(e=>e.addEventListener('input',()=>{showDpi();prev();}));lock.input.addEventListener('change',()=>{showDpi();prev();});
+    preset.onchange=()=>{const p=PRESETS.find(x=>x[0]===preset.value);if(!p||!p[0])return;touched=true;lock.input.checked=false;const btn=[...unitSeg.children].find(b=>b.textContent===UNITS[p[2]][0]);if(btn)btn.click();unit=p[2];W.value=p[3];H.value=p[4];if(p[2]!=='px')dpi.value=300;fit.value='crop';showDpi();prev();};
+    /* target pixel size for an image */
+    function target(n){
+      let w,hh;if(unit==='pct'){w=n.w*(+W.value||100)/100;hh=n.h*(+H.value||100)/100;}else{w=toPx(W.value,unit);hh=toPx(H.value,unit);}
+      if(!w&&!hh)return null;if(!w)w=hh*n.w/n.h;if(!hh)hh=w*n.h/n.w;
+      if(lock.input.checked&&files.length>1&&unit!=='px'&&unit!=='pct'){/* batch + locked: fit each photo inside the box */}
+      return {w:Math.max(1,Math.round(w)),h:Math.max(1,Math.round(hh))};
+    }
+    function render(im,t){const n={w:im.naturalWidth,h:im.naturalHeight};const lockMode=lock.input.checked;let mode=lockMode?'fitbox':fit.value;
+      if(lockMode){const s=Math.min(t.w/n.w,t.h/n.h);t={w:Math.max(1,Math.round(n.w*s)),h:Math.max(1,Math.round(n.h*s))};mode='stretch';}
+      const [c,x]=toCanvas(im,t.w,t.h,(mode==='pad'?bg.value:null));
+      if(mode==='stretch')drawScaled(x,im,0,0,n.w,n.h,0,0,t.w,t.h);
+      else if(mode==='crop'){const s=Math.max(t.w/n.w,t.h/n.h);const sw=t.w/s,sh=t.h/s;drawScaled(x,im,(n.w-sw)/2,(n.h-sh)/2,sw,sh,0,0,t.w,t.h);}
+      else{const s=Math.min(t.w/n.w,t.h/n.h);const dw=n.w*s,dh=n.h*s;drawScaled(x,im,0,0,n.w,n.h,(t.w-dw)/2,(t.h-dh)/2,dw,dh);}
+      return c;}
+    let pt;function prev(){clearTimeout(pt);pt=setTimeout(()=>{showDpi();const im=imgs[0];if(!im){pxInfo.textContent='Add a photo to see the output size.';pv.innerHTML='';return;}
+      const n={w:im.naturalWidth,h:im.naturalHeight};const t=target(n);if(!t){pxInfo.textContent='Enter a width or height.';return;}
+      let tt=t;if(lock.input.checked){const s=Math.min(t.w/n.w,t.h/n.h);tt={w:Math.round(n.w*s),h:Math.round(n.h*s)};}
+      if(tt.w*tt.h>1.2e8){pxInfo.innerHTML='<b>Too large</b> — the output would exceed 120 megapixels. Reduce the size or DPI.';return;}
+      const d=+dpi.value||300;const up=tt.w>n.w*1.01||tt.h>n.h*1.01;
+      pxInfo.innerHTML=`Original: <b>${n.w} × ${n.h} px</b> (${(n.w/d*2.54).toFixed(2)} × ${(n.h/d*2.54).toFixed(2)} cm at ${d} DPI)<br>Output: <b>${tt.w} × ${tt.h} px</b> = <b>${(tt.w/d*2.54).toFixed(2)} × ${(tt.h/d*2.54).toFixed(2)} cm</b> at ${d} DPI`+(up?'<br><span style="color:#b45309">Enlarging beyond the original adds pixels but cannot add real detail.</span>':'')+(files.length>1?`<br>Applies to all ${files.length} photos.`:'');
+      const small=render(im,{w:Math.max(1,Math.round(tt.w*Math.min(1,320/Math.max(tt.w,tt.h)))),h:Math.max(1,Math.round(tt.h*Math.min(1,320/Math.max(tt.w,tt.h))))});
+      const before=h('img',{src:URL.createObjectURL(new Blob([files[0].bytes],{type:files[0].type||'image/*'})),style:{maxHeight:'260px'}});
+      pv.innerHTML='';pv.append(h('figure',null,h('figcaption',null,`Original · ${n.w}×${n.h}`),before),h('figure',null,h('figcaption',null,`Resized · ${tt.w}×${tt.h}`),small));},120);}
+    ctx.side.append(F.field('Quick presets',preset),h('div',{class:'pm-group'},h('label',{class:'pm-label'},'Unit'),unitSeg),
+      h('div',{class:'pm-row'},F.field('Width',W),F.field('Height',H)),lock,dpiF,fitF,bgF,F.field('Format',fmt),F.field(h('span',null,'JPG / WebP quality: ',q.lab),q),pxInfo,h('div',{style:{height:'12px'}}),
+      ctx.runButton('Resize images',async()=>{
+        if(!files.length)throw new PM.PMError('Add at least one photo.','No photos');const outs=[];PM.busy.show('Resizing…');const d=UNITS[unit][1]?(+dpi.value||300):0;
+        for(let i=0;i<files.length;i++){const im=imgs[i];if(!im)continue;PM.busy.prog(i/files.length,files[i].name);const n={w:im.naturalWidth,h:im.naturalHeight};const t=target(n);if(!t)throw new PM.PMError('Enter a width or height.','No size');
+          if(t.w*t.h>1.2e8)throw new PM.PMError('The output would exceed 120 megapixels. Reduce the size or DPI.','Too large');
+          const c=render(im,t);let mime=fmt.value==='same'?(['image/jpeg','image/png','image/webp'].includes(files[i].type)?files[i].type:'image/jpeg'):fmt.value;
+          const blob=await encode(c,mime,+q.value,d||(mime!=='image/webp'?96:0));const tag=unit==='px'?`${c.width}x${c.height}px`:unit==='pct'?`${W.value}pct`:`${(+W.value).toString()}x${(+H.value).toString()}${unit}`;
+          outs.push({name:`${baseOf(files[i].name)}_${tag}.${EXT[mime]}`,blob,note:`${c.width}×${c.height}px`+(d?` · ${(c.width/d*2.54).toFixed(2)}×${(c.height/d*2.54).toFixed(2)} cm @ ${d} DPI`:'')});c.width=1;await tick();}
+        PM.busy.hide();
+        ctx.showResult({title:'Images resized',message:`${outs.length} image(s) resized.`,outputs:outs,zipName:'resized_images',chain:false,notes:d?[`DPI (${d}) is saved in JPG/PNG files, so they print at exactly the chosen size. In your print dialog choose “Actual size” / 100%.`]:[]});
+      }));
+    showDpi();prev();
+  }});
+
+/* ======================= IMAGE COMPRESS ======================= */
+async function toTarget(im,mime,target,maxQ,onStep){
+  // 1) binary-search quality at full size; 2) if still too big, scale down step by step
+  let w=im.naturalWidth,hh=im.naturalHeight;let best=null;
+  for(let pass=0;pass<14;pass++){
+    const [c,x]=toCanvas(im,w,hh,mime==='image/jpeg'?'#ffffff':null);drawScaled(x,im,0,0,im.naturalWidth,im.naturalHeight,0,0,c.width,c.height);
+    let lo=0.05,hi=maxQ,fit=null;
+    const top=await PM.canvasBlob(c,mime,hi);if(top.size<=target)fit={blob:top,q:hi};
+    else{for(let k=0;k<8;k++){const m=(lo+hi)/2;const b=await PM.canvasBlob(c,mime,m);onStep&&onStep();if(b.size<=target){fit={blob:b,q:m};lo=m;}else hi=m;}}
+    const minB=fit?null:await PM.canvasBlob(c,mime,0.05);
+    if(!best||(fit&&!best.fit)||(!fit&&!best.fit&&minB.size<best.blob.size))best=fit?{...fit,w:c.width,h:c.height,fit:true}:{blob:minB,q:0.05,w:c.width,h:c.height,fit:false};
+    c.width=1;
+    if(fit&&fit.q>=0.4)return best; // good quality fits
+    if(fit&&pass>0)return best;
+    if(fit&&fit.q<0.4){ /* fits only at low quality: try a smaller size with better quality */ const r=Math.sqrt(0.75);const nw=Math.round(w*r),nh=Math.round(hh*r);if(nw<64)return best;const alt=await toTarget2(im,mime,target,nw,nh,maxQ);if(alt&&alt.q>fit.q+0.15)return alt;return best;}
+    const ratio=Math.sqrt(target/(minB.size))*0.92;w=Math.max(16,Math.round(w*Math.min(0.85,ratio)));hh=Math.max(16,Math.round(hh*Math.min(0.85,ratio)));if(w<=16||hh<=16)return best;
+  }
+  return best;
+}
+async function toTarget2(im,mime,target,w,hh,maxQ){const [c,x]=toCanvas(im,w,hh,mime==='image/jpeg'?'#ffffff':null);drawScaled(x,im,0,0,im.naturalWidth,im.naturalHeight,0,0,w,hh);let lo=0.05,hi=maxQ,fit=null;for(let k=0;k<8;k++){const m=(lo+hi)/2;const b=await PM.canvasBlob(c,mime,m);if(b.size<=target){fit={blob:b,q:m,w,h:hh,fit:true};lo=m;}else hi=m;}c.width=1;return fit;}
+PM.addTool({id:'image-compress',cats:['photo'],icon:'shrink',name:'Compress Image',tag:'Custom KB',tagOk:true,
+  desc:'Reduce photo file size by quality level or to an exact target like 50 KB, 100 KB or 1 MB.',keys:'compress image reduce size kb mb photo jpg smaller upload form 20kb 50kb 100kb',
+  long:'Pick a quality level, or enter a <b>custom maximum size</b> (e.g. 50 KB for an application form). The tool finds the highest quality that fits; only if that is not enough does it reduce the pixel size. Resolution is kept wherever possible.',
+  setup(ctx){
+    let files=[];photoUploader(ctx,fs=>{files=fs;},'Drop photos to compress');
+    let mode='target';
+    const tVal=F.num(100,{min:1,step:1}),tUnit=F.select([['KB','KB'],['MB','MB']],'KB');
+    const tBox=h('div',null,h('label',{class:'pm-label'},'Maximum file size per photo'),h('div',{style:{display:'grid',gridTemplateColumns:'1fr 90px',gap:'8px'}},tVal,tUnit),
+      h('div',{style:{display:'flex',flexWrap:'wrap',gap:'6px',margin:'8px 0 12px'}},...[[20,'KB'],[50,'KB'],[100,'KB'],[200,'KB'],[500,'KB'],[1,'MB'],[2,'MB']].map(([v,u])=>h('button',{type:'button',class:'pm-btn-sm',onclick:()=>{tVal.value=v;tUnit.value=u;}},v+' '+u))));
+    const ql=F.range(0.1,1,0.01,0.75,v=>Math.round(v*100)+'%');const qBox=h('div',{style:{display:'none'}},F.field(h('span',null,'Quality: ',ql.lab),ql,'75–85% looks almost identical for photos.'));
+    const seg=F.seg([['target','Custom size (KB / MB)'],['quality','Quality level']],'target',v=>{mode=v;tBox.style.display=v==='target'?'':'none';qBox.style.display=v==='quality'?'':'none';});
+    const fmt=F.select([['image/jpeg','JPG (best for photos)'],...(webpOk()?[['image/webp','WebP (smaller, modern)']]:[]),['image/png','PNG (lossless — size can’t be targeted)']],'image/jpeg');
+    const maxDim=F.select([['0','Keep original resolution'],['3840','Max 3840 px (4K)'],['2560','Max 2560 px'],['1920','Max 1920 px (Full HD)'],['1280','Max 1280 px']],'0');
+    ctx.side.append(h('div',{class:'pm-group'},seg),tBox,qBox,F.field('Output format',fmt),F.field('Resolution',maxDim),
+      ctx.runButton('Compress images',async()=>{
+        if(!files.length)throw new PM.PMError('Add at least one photo.','No photos');const mime=fmt.value;const target=Math.round((+tVal.value||0)*(tUnit.value==='MB'?1048576:1024));
+        if(mode==='target'&&target<2048)throw new PM.PMError('Enter a target of at least 2 KB.','Size too small');
+        if(mode==='target'&&mime==='image/png')throw new PM.PMError('PNG is lossless, so it cannot be squeezed to an exact size. Choose JPG or WebP for a custom size.','Choose JPG');
+        PM.busy.show('Compressing…');const outs=[];let tin=0,tout=0;const notes=[];
+        for(let i=0;i<files.length;i++){const f=files[i];PM.busy.prog(i/files.length,f.name);let im;try{im=await loadImg(f);}catch(e){notes.push(`${esc(f.name)}: could not be decoded, skipped.`);continue;}
+          let src=im;const md=+maxDim.value;if(md&&Math.max(im.naturalWidth,im.naturalHeight)>md){const s=md/Math.max(im.naturalWidth,im.naturalHeight);const [c,x]=toCanvas(im,im.naturalWidth*s,im.naturalHeight*s);drawScaled(x,im,0,0,im.naturalWidth,im.naturalHeight,0,0,c.width,c.height);src=await PM.blobToImage(await PM.canvasBlob(c,'image/png'));}
+          let r;
+          if(mode==='target'){
+            if(f.size<=target&&f.type===mime&&!md){r={blob:new Blob([f.bytes],{type:mime}),w:im.naturalWidth,h:im.naturalHeight,q:1,fit:true,orig:true};}
+            else r=await toTarget(src,mime,target,0.95,()=>{});
+            if(!r.fit)notes.push(`${esc(f.name)}: could not get under ${fmtSize(target)} — smallest possible is ${fmtSize(r.blob.size)}.`);
+          }else{const [c,x]=toCanvas(src,src.naturalWidth,src.naturalHeight,mime==='image/jpeg'?'#fff':null);x.drawImage(src,0,0);r={blob:await PM.canvasBlob(c,mime,+ql.value),w:c.width,h:c.height,q:+ql.value};c.width=1;
+            if(r.blob.size>=f.size&&f.type===mime&&!md){r={blob:new Blob([f.bytes],{type:mime}),w:im.naturalWidth,h:im.naturalHeight,orig:true};}}
+          tin+=f.size;tout+=r.blob.size;
+          const pct=Math.round(100*(1-r.blob.size/f.size));
+          outs.push({name:`${baseOf(f.name)}_compressed.${EXT[mime]}`,blob:r.blob,note:`${fmtSize(f.size)} → ${fmtSize(r.blob.size)} (${pct>0?'-'+pct+'%':'no change'}) · ${r.w}×${r.h}px`+(r.q&&r.q<1&&!r.orig?` · quality ${Math.round(r.q*100)}%`:'')+(r.w<im.naturalWidth?' · resized':'')+(r.orig?' · original kept (already small enough)':'')});
+          await tick();}
+        PM.busy.hide();if(!outs.length)throw new PM.PMError('None of the images could be processed.');
+        const pct=Math.max(0,Math.round(100*(1-tout/tin)));
+        ctx.showResult({title:'Images compressed',message:`${outs.length} image(s) · ${fmtSize(tin)} → ${fmtSize(tout)}`,outputs:outs,zipName:'compressed_images',chain:false,
+          stats:[['Before',fmtSize(tin)],['After',fmtSize(tout),pct>0],['Saved',pct+'%',pct>0],...(mode==='target'?[['Target each',fmtSize(target)]]:[])],notes:[...notes,'Location and camera metadata (EXIF) are removed from compressed copies.']});
+      }));
   }});
 })();
 
