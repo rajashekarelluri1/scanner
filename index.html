@@ -3907,6 +3907,212 @@ PM.sendScansToMaster=async function(tool){
 };
 })();
 
+/* ================= PDF_MASTER — Photo Collage Maker ================= */
+(function(){
+'use strict';
+const {h,$,$$,esc,fmtSize,baseOf,outName,tick}=PM.util;const F=PM.F;const icon=PM.icon;
+PM.I.collage='<rect x="3" y="3" width="8" height="18" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>';
+PM.addCat('photo','Photo Tools','Combine photos into HD collages, or turn them into PDFs.','image');
+
+/* ---------- layouts: cells are [x, y, w, h] fractions; grid = [cols, rows] hint for auto size ---------- */
+const G=(c,r)=>{const a=[];for(let y=0;y<r;y++)for(let x=0;x<c;x++)a.push([x/c,y/r,1/c,1/r]);return a;};
+const T=1/3;
+const LAYOUTS=[
+  ['2-h','2 side by side',G(2,1),[2,1]],
+  ['2-v','2 top & bottom',G(1,2),[1,2]],
+  ['2-h-wide','2 side by side (big left)',[[0,0,.62,1],[.62,0,.38,1]],[2,1]],
+  ['2-v-tall','2 top & bottom (big top)',[[0,0,1,.62],[0,.62,1,.38]],[1,2]],
+  ['3-h','3 side by side',G(3,1),[3,1]],
+  ['3-v','3 stacked',G(1,3),[1,3]],
+  ['3-l1r2','1 left + 2 right',[[0,0,.5,1],[.5,0,.5,.5],[.5,.5,.5,.5]],[2,2]],
+  ['3-l2r1','2 left + 1 right',[[0,0,.5,.5],[0,.5,.5,.5],[.5,0,.5,1]],[2,2]],
+  ['3-t1b2','1 top + 2 bottom',[[0,0,1,.5],[0,.5,.5,.5],[.5,.5,.5,.5]],[2,2]],
+  ['3-t2b1','2 top + 1 bottom',[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,1,.5]],[2,2]],
+  ['4-grid','4 grid (2×2)',G(2,2),[2,2]],
+  ['4-h','4 side by side',G(4,1),[4,1]],
+  ['4-v','4 stacked',G(1,4),[1,4]],
+  ['4-big-l','1 big + 3 right',[[0,0,2*T,1],[2*T,0,T,T],[2*T,T,T,T],[2*T,2*T,T,T]],[3,3]],
+  ['4-big-t','1 big + 3 bottom',[[0,0,1,2*T],[0,2*T,T,T],[T,2*T,T,T],[2*T,2*T,T,T]],[3,3]],
+  ['5-t2b3','2 top + 3 bottom',[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,T,.5],[T,.5,T,.5],[2*T,.5,T,.5]],[3,2]],
+  ['5-t3b2','3 top + 2 bottom',[[0,0,T,.5],[T,0,T,.5],[2*T,0,T,.5],[0,.5,.5,.5],[.5,.5,.5,.5]],[3,2]],
+  ['5-l1g4','1 left + 4 grid',[[0,0,.5,1],[.5,0,.25,.5],[.75,0,.25,.5],[.5,.5,.25,.5],[.75,.5,.25,.5]],[4,2]],
+  ['5-center','Big centre + 4 corners',[[.25,.25,.5,.5],[0,0,.5,.25],[.5,0,.5,.25],[0,.75,.5,.25],[.5,.75,.5,.25]],[2,4]],
+  ['6-3x2','6 grid (3×2)',G(3,2),[3,2]],
+  ['6-2x3','6 grid (2×3)',G(2,3),[2,3]],
+  ['6-big','1 big + 5',[[0,0,2*T,2*T],[2*T,0,T,T],[2*T,T,T,T],[0,2*T,T,T],[T,2*T,T,T],[2*T,2*T,T,T]],[3,3]],
+  ['8-4x2','8 grid (4×2)',G(4,2),[4,2]],
+  ['9-3x3','9 grid (3×3)',G(3,3),[3,3]],
+  ['12-4x3','12 grid (4×3)',G(4,3),[4,3]],
+];
+PM.COLLAGE_LAYOUTS=LAYOUTS;
+const ASPECTS=[['auto','Auto (fit photos)'],['1','Square 1:1'],['0.8','Portrait 4:5'],['0.75','Portrait 3:4'],['0.5625','Story 9:16'],['1.3333','Landscape 4:3'],['1.7778','Wide 16:9'],['0.7071','A4 portrait'],['1.4142','A4 landscape']];
+
+function layoutIcon(cells,active){
+  const s=48,svg=`<svg viewBox="0 0 ${s} ${s}" width="${s}" height="${s}">`+cells.map(([x,y,w,hh])=>`<rect x="${x*s+1.5}" y="${y*s+1.5}" width="${w*s-3}" height="${hh*s-3}" rx="2.5" fill="${active?'#fff':'currentColor'}" opacity="${active?.95:.28}"/>`).join('')+'</svg>';
+  return svg;
+}
+
+PM.addTool({id:'collage',cats:['photo'],icon:'collage',name:'Photo Collage Maker',tag:'HD',tagOk:true,wide:true,
+  desc:'Combine photos side by side, top & bottom or in grids — exported at full original HD quality.',keys:'collage photo frame grid combine pictures side by side montage layout college',
+  long:'Pick a layout (25 frames: side by side, top & bottom, grids, big + small), add your photos, drag a photo to reposition it, or drag it onto another frame to swap. The export renders every photo from the <b>original file at full resolution</b> — nothing is downscaled.',
+  setup(ctx){
+    const S={photos:[],cells:[],layout:LAYOUTS[0],sel:-1};
+    const P={aspect:'auto',gap:12,margin:12,radius:0,bg:'#ffffff',fit:'cover',size:'original',fmt:'jpg',q:0.95};
+    /* --- photo input --- */
+    const fileIn=h('input',{type:'file',accept:'image/*',multiple:true,hidden:true});let targetCell=-1;
+    async function addFiles(list,cell){
+      const fl=[...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp|heic)$/i.test(f.name));if(!fl.length)return PM.toast('Choose image files (JPG, PNG, WebP…).','error');
+      PM.busy.show('Loading photos…');let n=0;
+      for(const f of fl){try{const en=await PM.readFile(f);const img=await PM.blobToImage(new Blob([en.bytes],{type:f.type||'image/*'}));
+        const ph={name:f.name,bytes:en.bytes,type:f.type,img,w:img.naturalWidth,h:img.naturalHeight,url:URL.createObjectURL(new Blob([en.bytes],{type:f.type||'image/*'}))};S.photos.push(ph);n++;
+        if(cell>=0&&cell<S.cells.length&&n===1)S.cells[cell]={p:ph,zoom:1,px:0,py:0};
+        else{const free=S.cells.findIndex(c=>!c.p);if(free>=0)S.cells[free]={p:ph,zoom:1,px:0,py:0};}
+      }catch(e){PM.toast(`“${f.name}”: ${PM.friendlyError(e).message}`,'error');}}
+      PM.busy.hide();renderPhotos();draw();
+    }
+    fileIn.onchange=()=>{addFiles(fileIn.files,targetCell);fileIn.value='';targetCell=-1;};
+    const drop=h('div',{class:'pm-drop compact',tabindex:0,role:'button'},h('div',{class:'ic',html:icon('upload')}),h('h3',null,'Add photos'),h('p',null,'JPG, PNG, WebP · drop or click · originals are used for the HD export'));
+    drop.onclick=()=>{targetCell=-1;fileIn.click();};
+    ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+    ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+    drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files,-1));
+    const scanBtn=h('button',{class:'pm-btn-sm',html:icon('scan')+' From Scan Studio',onclick:()=>PM.runSafe(scanBtn,async()=>{const ents=await PM.scannerEntries();const fs=ents.map(e=>new File([e.bytes],e.name,{type:'image/jpeg'}));await addFiles(fs,-1);})});
+    const strip=h('div',{style:{display:'flex',gap:'8px',overflowX:'auto',padding:'4px 2px'}});
+    function renderPhotos(){strip.innerHTML='';S.photos.forEach((ph,i)=>{const used=S.cells.some(c=>c.p===ph);
+      const t=h('div',{title:`${ph.name} · ${ph.w}×${ph.h}px`+(used?'':' — click to place in the selected frame'),style:{position:'relative',flexShrink:0,width:'74px',height:'74px',borderRadius:'10px',overflow:'hidden',border:`2px solid ${used?'var(--blue)':'var(--line)'}`,cursor:'pointer',background:'var(--surface-2)'}},
+        h('img',{src:ph.url,style:{width:'100%',height:'100%',objectFit:'cover',display:'block'}}),
+        h('span',{style:{position:'absolute',left:'3px',bottom:'3px',fontSize:'9.5px',fontWeight:700,background:'rgba(10,20,45,.72)',color:'#fff',padding:'1px 5px',borderRadius:'5px'}},`${ph.w}×${ph.h}`),
+        h('button',{title:'Remove photo',style:{position:'absolute',top:'3px',right:'3px',width:'20px',height:'20px',border:0,borderRadius:'6px',background:'rgba(10,20,45,.72)',color:'#fff',cursor:'pointer',fontSize:'12px',lineHeight:1},onclick:e=>{e.stopPropagation();S.photos.splice(i,1);S.cells.forEach(c=>{if(c.p===ph){c.p=null;}});renderPhotos();draw();}},'×'));
+      t.onclick=()=>{let c=S.sel>=0?S.sel:S.cells.findIndex(x=>!x.p);if(c<0)c=0;S.cells[c]={p:ph,zoom:1,px:0,py:0};S.sel=c;renderPhotos();draw();};
+      strip.append(t);});
+      count.textContent=S.photos.length?`${S.photos.length} photo(s) · ${S.cells.filter(c=>c.p).length}/${S.cells.length} frames filled`:'';}
+    const count=h('span',{style:{fontSize:'12.5px',color:'var(--muted)',fontWeight:600}});
+    /* --- layout picker --- */
+    const lay=h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(64px,1fr))',gap:'8px'}});
+    function renderLayouts(){lay.innerHTML='';LAYOUTS.forEach(L=>{const a=L===S.layout;lay.append(h('button',{type:'button',title:L[1],'data-layout':L[0],style:{border:`2px solid ${a?'transparent':'var(--line)'}`,background:a?'var(--grad)':'var(--surface)',color:a?'#fff':'var(--blue)',borderRadius:'12px',padding:'6px',cursor:'pointer',display:'grid',placeItems:'center',transition:'.15s'},html:layoutIcon(L[2],a),onclick:()=>setLayout(L)}));});}
+    function setLayout(L){const old=S.cells;S.layout=L;S.cells=L[2].map((_,i)=>old[i]?{...old[i]}:{p:null,zoom:1,px:0,py:0});
+      // keep any photos that no longer fit in empty frames
+      const placed=new Set(S.cells.map(c=>c.p).filter(Boolean));old.slice(L[2].length).forEach(c=>{if(c.p&&!placed.has(c.p)){const f=S.cells.findIndex(x=>!x.p);if(f>=0){S.cells[f]={...c};placed.add(c.p);}}});
+      S.sel=-1;renderLayouts();renderPhotos();draw();layName.textContent=L[1];}
+    const layName=h('b',{style:{fontSize:'13px'}});
+    /* --- geometry & drawing --- */
+    function aspectOf(){
+      if(P.aspect!=='auto')return +P.aspect;
+      const ps=S.cells.filter(c=>c.p);const avg=ps.length?ps.reduce((a,c)=>a+c.p.w/c.p.h,0)/ps.length:0.8;
+      const [cols,rows]=S.layout[3];return Math.max(0.25,Math.min(4,avg*cols/rows));
+    }
+    function rects(W,H){const s=Math.min(W,H)/1000,m=P.margin*s,g=P.gap*s,iw=W-2*m,ih=H-2*m;
+      return S.layout[2].map(([x,y,w,hh])=>{const x0=m+x*iw+(x>0.001?g/2:0),y0=m+y*ih+(y>0.001?g/2:0),x1=m+(x+w)*iw-(x+w<0.999?g/2:0),y1=m+(y+hh)*ih-(y+hh<0.999?g/2:0);return {x:x0,y:y0,w:Math.max(1,x1-x0),h:Math.max(1,y1-y0)};});}
+    function place(c,r){ // returns draw rect for image inside cell r
+      const p=c.p;const s=(P.fit==='cover'?Math.max(r.w/p.w,r.h/p.h):Math.min(r.w/p.w,r.h/p.h))*c.zoom;const dw=p.w*s,dh=p.h*s;
+      const ox=(dw-r.w)/2,oy=(dh-r.h)/2;return {x:r.x+(r.w-dw)/2-c.px*Math.max(0,ox),y:r.y+(r.h-dh)/2-c.py*Math.max(0,oy),w:dw,h:dh,s};}
+    function rr(x,ctx2,r,rad){ctx2.beginPath();if(ctx2.roundRect&&rad>0)ctx2.roundRect(r.x,r.y,r.w,r.h,rad);else ctx2.rect(r.x,r.y,r.w,r.h);}
+    function paint(cx,W,H,preview){
+      cx.fillStyle=P.bg;cx.fillRect(0,0,W,H);const R=rects(W,H);const rad=P.radius*Math.min(W,H)/1000;
+      cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+      R.forEach((r,i)=>{const c=S.cells[i];cx.save();rr(0,cx,r,rad);cx.clip();
+        if(c&&c.p){const d=place(c,r);cx.drawImage(c.p.img,d.x,d.y,d.w,d.h);}
+        else if(preview){cx.fillStyle='rgba(120,140,180,.16)';cx.fillRect(r.x,r.y,r.w,r.h);cx.fillStyle='rgba(37,99,235,.75)';const f=Math.max(12,Math.min(r.w,r.h)*0.16);cx.font=`600 ${f}px Inter, Arial`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('+',r.x+r.w/2,r.y+r.h/2-f*0.4);cx.font=`600 ${Math.max(10,f*0.32)}px Inter, Arial`;cx.fillText('Add photo',r.x+r.w/2,r.y+r.h/2+f*0.45);}
+        cx.restore();
+        if(preview&&i===S.sel){cx.save();cx.strokeStyle='#2563EB';cx.lineWidth=3;cx.setLineDash([8,5]);rr(0,cx,{x:r.x+1.5,y:r.y+1.5,w:r.w-3,h:r.h-3},rad);cx.stroke();cx.restore();}
+      });
+    }
+    /* output size: draw every photo at ≥100% of its native pixels (capped by browser canvas limits) */
+    const MAXSIDE=16000,MAXAREA=1.2e8;
+    function outSize(){
+      const a=aspectOf();let W;
+      if(P.size==='original'){
+        W=1200;const R1=rects(1000,1000/a);
+        S.cells.forEach((c,i)=>{if(!c.p)return;const r=R1[i];const s=(P.fit==='cover'?Math.max(r.w/c.p.w,r.h/c.p.h):Math.min(r.w/c.p.w,r.h/c.p.h))*c.zoom;W=Math.max(W,1000/s);});
+      }else W=a>=1?+P.size:+P.size*a;
+      let H=W/a;const k=Math.min(1,MAXSIDE/Math.max(W,H),Math.sqrt(MAXAREA/(W*H)));W=Math.round(W*k);H=Math.round(H*k);
+      // resolution each photo gets relative to its original
+      const R=rects(W,H);const pct=S.cells.map((c,i)=>c.p?place(c,R[i]).s:null).filter(x=>x!=null);
+      return {W,H,minPct:pct.length?Math.min(...pct):1,capped:k<1};
+    }
+    /* --- preview canvas + interactions --- */
+    const cv=h('canvas',{style:{display:'block',maxWidth:'100%',borderRadius:'10px',boxShadow:'var(--shadow)',touchAction:'none',cursor:'grab',background:'#fff'}});
+    const stage=h('div',{class:'pm-stage',style:{alignItems:'center',minHeight:'380px'}},cv);
+    const sizeInfo=h('div',{class:'pm-note info'});
+    function draw(){
+      const a=aspectOf();const maxW=Math.min(900,Math.max(260,stage.clientWidth-34||700)),maxH=Math.max(320,Math.min(640,window.innerHeight*0.68));
+      let w=maxW,hh=w/a;if(hh>maxH){hh=maxH;w=hh*a;}const dpr=Math.min(2,window.devicePixelRatio||1);
+      cv.width=Math.round(w*dpr);cv.height=Math.round(hh*dpr);cv.style.width=Math.round(w)+'px';cv.style.height=Math.round(hh)+'px';
+      paint(cv.getContext('2d'),cv.width,cv.height,true);renderCellPanel();
+      const o=outSize();const filled=S.cells.filter(c=>c.p).length;
+      sizeInfo.innerHTML=filled?`Export size: <b>${o.W.toLocaleString()} × ${o.H.toLocaleString()} px</b> (${(o.W*o.H/1e6).toFixed(1)} MP).<br>`+(o.minPct>=0.995?'Every photo is rendered at <b>100% or more of its original resolution</b> — full HD quality.':`Smallest photo is rendered at <b>${Math.round(o.minPct*100)}%</b> of its original resolution${o.capped?' (limited by the browser’s maximum image size)':''}.`):'Add photos to see the export size.';
+    }
+    const cellAt=e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;return rects(cv.width,cv.height).findIndex(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);};
+    let drag=null;
+    cv.addEventListener('pointerdown',e=>{const i=cellAt(e);if(i<0)return;S.sel=i;const c=S.cells[i];
+      if(!c.p){draw();targetCell=i;fileIn.click();return;}
+      drag={i,x:e.clientX,y:e.clientY,px:c.px,py:c.py,moved:false};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';draw();});
+    cv.addEventListener('pointermove',e=>{if(!drag)return;const c=S.cells[drag.i];const r=rects(cv.width,cv.height)[drag.i];const d=place(c,r);const k=cv.width/cv.getBoundingClientRect().width;
+      const dx=(e.clientX-drag.x)*k,dy=(e.clientY-drag.y)*k;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
+      const ox=Math.max(1,(d.w-r.w)/2),oy=Math.max(1,(d.h-r.h)/2);c.px=Math.max(-1,Math.min(1,drag.px-dx/ox));c.py=Math.max(-1,Math.min(1,drag.py-dy/oy));draw();});
+    cv.addEventListener('pointerup',e=>{if(!drag)return;const to=cellAt(e);cv.style.cursor='grab';
+      if(drag.moved&&to>=0&&to!==drag.i){const a=S.cells[drag.i];a.px=drag.px;a.py=drag.py;[S.cells[drag.i],S.cells[to]]=[S.cells[to],S.cells[drag.i]];S.sel=to;PM.toast('Photos swapped','success');}
+      drag=null;draw();});
+    cv.addEventListener('pointercancel',()=>{drag=null;});
+    cv.addEventListener('wheel',e=>{const i=cellAt(e);if(i<0||!S.cells[i].p)return;e.preventDefault();const c=S.cells[i];c.zoom=Math.max(1,Math.min(5,c.zoom*(e.deltaY<0?1.08:1/1.08)));S.sel=i;draw();},{passive:false});
+    const ro=new ResizeObserver(()=>draw());ro.observe(stage);
+    /* --- selected frame panel --- */
+    const cellPanel=h('div');
+    function renderCellPanel(){
+      cellPanel.innerHTML='';const c=S.cells[S.sel];if(!c){cellPanel.append(h('div',{style:{fontSize:'12.5px',color:'var(--muted)',marginBottom:'14px'}},'Tip: click a frame to select it, drag a photo to reposition it, drag it onto another frame to swap, scroll to zoom.'));return;}
+      cellPanel.append(h('h4',null,`Frame ${S.sel+1}`+(c.p?` · ${c.p.name}`:'')));
+      if(c.p){const z=F.range(1,5,0.01,c.zoom,v=>Math.round(v*100)+'%');z.oninput=()=>{c.zoom=+z.value;z.lab.textContent=Math.round(c.zoom*100)+'%';const keep=S.sel;draw();S.sel=keep;};
+        cellPanel.append(F.field(h('span',null,'Zoom: ',z.lab),z),h('div',{class:'pm-toolbar'},
+          h('button',{class:'pm-btn-sm',html:icon('reset')+' Re-centre',onclick:()=>{c.px=0;c.py=0;c.zoom=1;draw();}}),
+          h('button',{class:'pm-btn-sm',html:icon('image')+' Replace',onclick:()=>{targetCell=S.sel;fileIn.click();}}),
+          h('button',{class:'pm-btn-sm danger',html:icon('x')+' Clear frame',onclick:()=>{c.p=null;renderPhotos();draw();}})));}
+      else cellPanel.append(h('button',{class:'pm-btn-sm',style:{marginBottom:'12px'},html:icon('plus')+' Add photo to this frame',onclick:()=>{targetCell=S.sel;fileIn.click();}}));
+    }
+    /* --- options --- */
+    const asp=F.select(ASPECTS,P.aspect);asp.onchange=()=>{P.aspect=asp.value;draw();};
+    const gap=F.range(0,60,1,P.gap,v=>v);gap.oninput=()=>{P.gap=+gap.value;draw();};
+    const mar=F.range(0,80,1,P.margin,v=>v);mar.oninput=()=>{P.margin=+mar.value;draw();};
+    const rad=F.range(0,80,1,P.radius,v=>v);rad.oninput=()=>{P.radius=+rad.value;draw();};
+    const bg=F.color(P.bg);bg.oninput=()=>{P.bg=bg.value;draw();};
+    const sw=h('div',{class:'pm-swatches'});['#ffffff','#000000','#f5f0e8','#1e293b','#fde2e4','#dbeafe','#dcfce7'].forEach(c=>sw.append(h('button',{style:{background:c},title:c,onclick:()=>{P.bg=c;bg.value=c;draw();}})));
+    const fit=F.seg([['cover','Fill frame'],['contain','Show whole photo']],P.fit,v=>{P.fit=v;draw();});
+    const size=F.select([['original','Original HD (full photo resolution)'],['3840','4K (3840 px)'],['1920','Full HD (1920 px)']],P.size);size.onchange=()=>{P.size=size.value;draw();};
+    const fmt=F.seg([['jpg','JPG'],['png','PNG'],['pdf','PDF']],P.fmt,v=>{P.fmt=v;});
+    const shuffle=()=>{const ps=S.cells.map(c=>c.p).filter(Boolean);for(let i=ps.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ps[i],ps[j]]=[ps[j],ps[i]];}let k=0;S.cells.forEach(c=>{if(c.p){c.p=ps[k++];c.px=c.py=0;c.zoom=1;}});draw();};
+    const autoFill=()=>{const used=new Set(S.cells.map(c=>c.p).filter(Boolean));const rest=S.photos.filter(p=>!used.has(p));S.cells.forEach(c=>{if(!c.p&&rest.length)c.p=rest.shift();});renderPhotos();draw();};
+    /* --- assemble UI --- */
+    ctx.main.append(
+      h('h4',null,'1 · Choose a frame layout ',layName),lay,
+      h('h4',{style:{marginTop:'16px'}},'2 · Add photos'),drop,fileIn,h('div',{class:'pm-toolbar',style:{marginTop:'10px'}},scanBtn,h('button',{class:'pm-btn-sm',html:icon('grid')+' Fill empty frames',onclick:autoFill}),h('button',{class:'pm-btn-sm',html:icon('reset')+' Shuffle',onclick:shuffle}),count),strip,
+      h('h4',{style:{marginTop:'16px'}},'3 · Arrange'),stage);
+    ctx.side.append(cellPanel,F.field('Collage shape',asp),h('div',{class:'pm-group'},h('label',{class:'pm-label'},'Photo fit'),fit),
+      F.field(h('span',null,'Spacing between photos: ',gap.lab),gap),F.field(h('span',null,'Outer border: ',mar.lab),mar),F.field(h('span',null,'Rounded corners: ',rad.lab),rad),
+      F.field('Background / border colour',h('div',null,sw,h('div',{style:{marginTop:'7px'}},bg))),F.field('Output quality',size),h('div',{class:'pm-group'},h('label',{class:'pm-label'},'Format'),fmt),sizeInfo,h('div',{style:{height:'12px'}}),
+      ctx.runButton('Create HD collage',async()=>{
+        const filled=S.cells.filter(c=>c.p).length;if(!filled)throw new PM.PMError('Add at least one photo.','No photos');
+        if(filled<S.cells.length)PM.toast(`${S.cells.length-filled} frame(s) are empty and will show the background colour.`,'warn');
+        const o=outSize();PM.busy.show('Rendering HD collage…',`${o.W.toLocaleString()} × ${o.H.toLocaleString()} px`);await tick();
+        const c=document.createElement('canvas');c.width=o.W;c.height=o.H;const x=c.getContext('2d');if(!x)throw new PM.PMError('This collage is too large for your browser’s memory. Choose 4K output instead.','Too large');
+        const sel=S.sel;S.sel=-1;paint(x,o.W,o.H,false);S.sel=sel;
+        const base='collage_'+S.layout[0]+'_'+new Date().toISOString().slice(0,10);let out;
+        if(P.fmt==='png')out={name:base+'.png',blob:await PM.canvasBlob(c,'image/png')};
+        else{const jpg=await PM.canvasBlob(c,'image/jpeg',P.q);
+          if(P.fmt==='jpg')out={name:base+'.jpg',blob:jpg};
+          else{const L=await PM.need('pdflib');const d=await L.PDFDocument.create();const im=await d.embedJpg(new Uint8Array(await jpg.arrayBuffer()));const dpi=300;const pw=o.W*72/dpi,ph=o.H*72/dpi;d.addPage([pw,ph]).drawImage(im,{x:0,y:0,width:pw,height:ph});d.setTitle('Photo collage');out={name:base+'.pdf',blob:await PM.savePdf(d)};}}
+        c.width=1;c.height=1;
+        const pv=h('canvas');pv.width=cv.width;pv.height=cv.height;S.sel=-1;paint(pv.getContext('2d'),pv.width,pv.height,false);S.sel=sel;
+        PM.busy.hide();
+        ctx.showResult({title:'Collage ready',message:`${filled} photo(s) · ${S.layout[1]}`,outputs:[{...out,note:`${o.W}×${o.H}px`}],after:pv,afterLabel:'Your collage',
+          stats:[['Resolution',`${o.W} × ${o.H}`],['Megapixels',(o.W*o.H/1e6).toFixed(1)+' MP'],['Photo quality',o.minPct>=0.995?'100% original':Math.round(o.minPct*100)+'%',o.minPct>=0.995],['File size',fmtSize(out.blob.size)]],chain:P.fmt==='pdf'});
+      }),
+      F.note('Photos are never uploaded. HD export draws each photo from your original file; PNG is lossless, JPG uses 95% quality, PDF embeds the HD image at 300 DPI.'));
+    setLayout(LAYOUTS[0]);
+    // preload working images (e.g. from dashboard drop)
+    const wimgs=PM.working.filter(w=>/^(jpe?g|png|webp|gif|bmp)$/.test(w.ext));if(wimgs.length)setTimeout(()=>addFiles(wimgs.map(w=>new File([w.bytes],w.name,{type:w.type||('image/'+(w.ext==='jpg'?'jpeg':w.ext))})),-1),0);
+    return {destroy(){ro.disconnect();}};
+  }});
+})();
+
 
 /* ================= PDF_MASTER — boot ================= */
 (function(){
