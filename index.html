@@ -593,10 +593,12 @@ html[data-theme="dark"] .pm-lib-badge.warn{color:#fbbf24}
 @media (max-width:900px) and (min-width:761px){.nav-links a[href="#docs"],.nav-links a[href="#faq"]{display:none}}
 .nav-links a{white-space:nowrap}
 .brand{white-space:nowrap}
-@media (max-width:1500px){.brand > span:not(.logo){display:none}.nav-links{gap:18px!important}}
+@media (max-width:1760px){.brand > span:not(.logo){display:none}.nav-links{gap:18px!important}}
 @media (max-width:1060px) and (min-width:761px){.nav-links a[href="#docs"],.nav-links a[href="#how"]{display:none}}
 @media (max-width:900px) and (min-width:761px){.nav-links a[href="#faq"],.nav-links a[href="#features"]{display:none}}
 @media (min-width:561px){.nav-cta .btn{white-space:nowrap}}
+
+.nav{gap:24px}
 </style>
 </head>
 <body>
@@ -4213,11 +4215,11 @@ PM.addTool({id:'image-resize',cats:['photo'],icon:'resizeimg',name:'Resize Image
     const W=F.num('',{min:0.01,step:'any'}),H=F.num('',{min:0.01,step:'any'}),dpi=F.num(300,{min:30,max:1200,step:1});const lock=F.check('Keep proportions (lock aspect ratio)',true);
     const unitSeg=F.seg(Object.entries(UNITS).map(([k,v])=>[k,v[0]]),'cm',v=>{convertUnit(unit,v);unit=v;showDpi();prev();});
     const preset=F.select(PRESETS.map(p=>[p[0],p[1]]),'');
-    const fit=F.select([['crop','Crop to fill exactly (centre)'],['pad','Fit inside, add background'],['stretch','Stretch to exact size']],'crop');const bg=F.color('#ffffff');
+    const fit=F.select([['crop','Crop to fill exactly (adjust position below)'],['pad','Fit inside, add background'],['stretch','Stretch to exact size']],'crop');const bg=F.color('#ffffff');
     const fmt=F.select([['same','Same as original'],['image/jpeg','JPG'],['image/png','PNG'],...(webpOk()?[['image/webp','WebP']]:[])],'same');const q=F.range(0.5,1,0.01,0.95,v=>Math.round(v*100)+'%');
     const pxInfo=h('div',{class:'pm-note info'});const dpiF=F.field('Resolution (DPI)',dpi,'300 DPI = sharp photo print. 600 for very fine detail.');
     const fitF=F.field('If the shape differs from the photo',fit);const bgF=F.field('Background colour',bg);
-    function showDpi(){dpiF.style.display=UNITS[unit][1]?'':'none';fitF.style.display=lock.input.checked&&unit!=='px'?'none':'';bgF.style.display=fit.value==='pad'&&fitF.style.display!=='none'?'':'none';}
+    function showDpi(){dpiF.style.display=UNITS[unit][1]?'':'none';fitF.style.display=lock.input.checked&&unit!=='px'?'none':'';bgF.style.display=fit.value==='pad'&&fitF.style.display!=='none'?'':'none';if(typeof posBox!=='undefined')posBox.style.display=posOn()?'':'none';}
     function nat(){return imgs[0]?{w:imgs[0].naturalWidth,h:imgs[0].naturalHeight}:null;}
     function toPx(v,u){if(u==='px')return +v;if(u==='pct')return null;return (+v)*UNITS[u][1]*(+dpi.value||300);}
     function fromPx(px,u){if(u==='px')return Math.round(px);return +(px/(UNITS[u][1]*(+dpi.value||300))).toFixed(2);}
@@ -4240,20 +4242,52 @@ PM.addTool({id:'image-resize',cats:['photo'],icon:'resizeimg',name:'Resize Image
       if(lockMode){const s=Math.min(t.w/n.w,t.h/n.h);t={w:Math.max(1,Math.round(n.w*s)),h:Math.max(1,Math.round(n.h*s))};mode='stretch';}
       const [c,x]=toCanvas(im,t.w,t.h,(mode==='pad'?bg.value:null));
       if(mode==='stretch')drawScaled(x,im,0,0,n.w,n.h,0,0,t.w,t.h);
-      else if(mode==='crop'){const s=Math.max(t.w/n.w,t.h/n.h);const sw=t.w/s,sh=t.h/s;drawScaled(x,im,(n.w-sw)/2,(n.h-sh)/2,sw,sh,0,0,t.w,t.h);}
-      else{const s=Math.min(t.w/n.w,t.h/n.h);const dw=n.w*s,dh=n.h*s;drawScaled(x,im,0,0,n.w,n.h,(t.w-dw)/2,(t.h-dh)/2,dw,dh);}
+      else if(mode==='crop'){const g=geom(n,t,'crop');drawScaled(x,im,g.cx*(1-POS.x),g.cy*(1+POS.y),g.sw,g.sh,0,0,t.w,t.h);}
+      else{const g=geom(n,t,'pad');drawScaled(x,im,0,0,n.w,n.h,g.rx*(1+POS.x),g.ry*(1-POS.y),g.dw,g.dh);}
       return c;}
+    /* position / zoom of the photo inside the frame. POS.x>0 = photo moved right, POS.y>0 = photo moved up */
+    const POS={x:0,y:0,z:1};
+    function geom(n,t,mode){
+      if(mode==='crop'){const s=Math.max(t.w/n.w,t.h/n.h)*POS.z;const sw=t.w/s,sh=t.h/s;return {s,sw,sh,cx:(n.w-sw)/2,cy:(n.h-sh)/2,rangeX:(n.w-sw)/2*s,rangeY:(n.h-sh)/2*s};}
+      const s=Math.min(t.w/n.w,t.h/n.h);const dw=n.w*s,dh=n.h*s;return {s,dw,dh,rx:(t.w-dw)/2,ry:(t.h-dh)/2,rangeX:(t.w-dw)/2,rangeY:(t.h-dh)/2};
+    }
+    const clamp1=v=>Math.max(-1,Math.min(1,v));
+    const posOn=()=>!lock.input.checked&&(fit.value==='crop'||fit.value==='pad');
+    const vSl=F.range(-100,100,1,0,v=>(+v>0?'↑ ':+v<0?'↓ ':'')+Math.abs(v)+'%'),hSl=F.range(-100,100,1,0,v=>(+v>0?'→ ':+v<0?'← ':'')+Math.abs(v)+'%'),zSl=F.range(100,300,1,100,v=>v+'%');
+    vSl.oninput=()=>{POS.y=+vSl.value/100;quick();};hSl.oninput=()=>{POS.x=+hSl.value/100;quick();};zSl.oninput=()=>{POS.z=+zSl.value/100;quick();};
+    function syncPos(){vSl.value=Math.round(POS.y*100);hSl.value=Math.round(POS.x*100);zSl.value=Math.round(POS.z*100);vSl.lab.textContent=(POS.y>0?'↑ ':POS.y<0?'↓ ':'')+Math.abs(Math.round(POS.y*100))+'%';hSl.lab.textContent=(POS.x>0?'→ ':POS.x<0?'← ':'')+Math.abs(Math.round(POS.x*100))+'%';zSl.lab.textContent=Math.round(POS.z*100)+'%';}
+    const nudge=(dx,dy)=>{POS.x=clamp1(POS.x+dx);POS.y=clamp1(POS.y+dy);syncPos();quick();};
+    const NB=(l,t,fn)=>h('button',{type:'button',class:'pm-btn-sm',title:t,style:{justifyContent:'center'},onclick:fn},l);
+    const posHint=h('div',{style:{fontSize:'11.5px',color:'var(--muted)',marginTop:'4px'}});
+    const posBox=h('div',{class:'pm-group',style:{border:'1px solid var(--line)',borderRadius:'12px',padding:'12px',background:'var(--surface-2)'}},
+      h('label',{class:'pm-label',style:{marginBottom:'8px'}},'Photo position inside the frame'),
+      h('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'6px',maxWidth:'260px',margin:'0 auto 10px'}},
+        h('span'),NB('▲ Up','Move photo up',()=>nudge(0,0.1)),h('span'),
+        NB('◀ Left','Move photo left',()=>nudge(-0.1,0)),NB('⟲ Centre','Reset position & zoom',()=>{POS.x=0;POS.y=0;POS.z=1;syncPos();quick();}),NB('Right ▶','Move photo right',()=>nudge(0.1,0)),
+        h('span'),NB('▼ Down','Move photo down',()=>nudge(0,-0.1)),h('span')),
+      F.field(h('span',null,'Up / down: ',vSl.lab),vSl),F.field(h('span',null,'Left / right: ',hSl.lab),hSl),F.field(h('span',null,'Zoom: ',zSl.lab),zSl),posHint);
+    let smallCv=null,smallT=null;
+    function quick(){ // fast repaint of the resized preview
+      if(!smallCv||!imgs[0])return;const c=render(imgs[0],smallT);const x=smallCv.getContext('2d');x.clearRect(0,0,smallCv.width,smallCv.height);x.drawImage(c,0,0);updHint();}
+    function updHint(){const im=imgs[0];if(!im||!posOn()){posHint.textContent='';return;}const n={w:im.naturalWidth,h:im.naturalHeight};const t=target(n);if(!t)return;const g=geom(n,t,fit.value);
+      posHint.textContent=(g.rangeY<1&&g.rangeX<1)?(fit.value==='crop'?'The photo exactly fills the frame — zoom in to be able to move it.':'The photo exactly fits the frame.'):(g.rangeY<1?'Only left/right movement is possible at this zoom (zoom in to move up/down).':g.rangeX<1?'Only up/down movement is possible at this zoom (zoom in to move left/right).':'Tip: you can also drag the resized preview with your mouse or finger.');}
     let pt;function prev(){clearTimeout(pt);pt=setTimeout(()=>{showDpi();const im=imgs[0];if(!im){pxInfo.textContent='Add a photo to see the output size.';pv.innerHTML='';return;}
       const n={w:im.naturalWidth,h:im.naturalHeight};const t=target(n);if(!t){pxInfo.textContent='Enter a width or height.';return;}
       let tt=t;if(lock.input.checked){const s=Math.min(t.w/n.w,t.h/n.h);tt={w:Math.round(n.w*s),h:Math.round(n.h*s)};}
       if(tt.w*tt.h>1.2e8){pxInfo.innerHTML='<b>Too large</b> — the output would exceed 120 megapixels. Reduce the size or DPI.';return;}
       const d=+dpi.value||300;const up=tt.w>n.w*1.01||tt.h>n.h*1.01;
       pxInfo.innerHTML=`Original: <b>${n.w} × ${n.h} px</b> (${(n.w/d*2.54).toFixed(2)} × ${(n.h/d*2.54).toFixed(2)} cm at ${d} DPI)<br>Output: <b>${tt.w} × ${tt.h} px</b> = <b>${(tt.w/d*2.54).toFixed(2)} × ${(tt.h/d*2.54).toFixed(2)} cm</b> at ${d} DPI`+(up?'<br><span style="color:#b45309">Enlarging beyond the original adds pixels but cannot add real detail.</span>':'')+(files.length>1?`<br>Applies to all ${files.length} photos.`:'');
-      const small=render(im,{w:Math.max(1,Math.round(tt.w*Math.min(1,320/Math.max(tt.w,tt.h)))),h:Math.max(1,Math.round(tt.h*Math.min(1,320/Math.max(tt.w,tt.h))))});
+      smallT={w:Math.max(1,Math.round(tt.w*Math.min(1,320/Math.max(tt.w,tt.h)))),h:Math.max(1,Math.round(tt.h*Math.min(1,320/Math.max(tt.w,tt.h))))};
+      const small=render(im,smallT);smallCv=small;posBox.style.display=posOn()?'':'none';updHint();
+      if(posOn()){small.style.cursor='grab';small.style.touchAction='none';let dg=null;
+        small.onpointerdown=e=>{dg={x:e.clientX,y:e.clientY,px:POS.x,py:POS.y};small.setPointerCapture(e.pointerId);small.style.cursor='grabbing';};
+        small.onpointermove=e=>{if(!dg)return;const g=geom(n,smallT,fit.value);const k=small.width/small.getBoundingClientRect().width;
+          if(g.rangeX>=1)POS.x=clamp1(dg.px+(e.clientX-dg.x)*k/g.rangeX);if(g.rangeY>=1)POS.y=clamp1(dg.py-(e.clientY-dg.y)*k/g.rangeY);syncPos();quick();};
+        small.onpointerup=small.onpointercancel=()=>{dg=null;small.style.cursor='grab';};}
       const before=h('img',{src:URL.createObjectURL(new Blob([files[0].bytes],{type:files[0].type||'image/*'})),style:{maxHeight:'260px'}});
       pv.innerHTML='';pv.append(h('figure',null,h('figcaption',null,`Original · ${n.w}×${n.h}`),before),h('figure',null,h('figcaption',null,`Resized · ${tt.w}×${tt.h}`),small));},120);}
     ctx.side.append(F.field('Quick presets',preset),h('div',{class:'pm-group'},h('label',{class:'pm-label'},'Unit'),unitSeg),
-      h('div',{class:'pm-row'},F.field('Width',W),F.field('Height',H)),lock,dpiF,fitF,bgF,F.field('Format',fmt),F.field(h('span',null,'JPG / WebP quality: ',q.lab),q),pxInfo,h('div',{style:{height:'12px'}}),
+      h('div',{class:'pm-row'},F.field('Width',W),F.field('Height',H)),lock,dpiF,fitF,bgF,posBox,F.field('Format',fmt),F.field(h('span',null,'JPG / WebP quality: ',q.lab),q),pxInfo,h('div',{style:{height:'12px'}}),
       ctx.runButton('Resize images',async()=>{
         if(!files.length)throw new PM.PMError('Add at least one photo.','No photos');const outs=[];PM.busy.show('Resizing…');const d=UNITS[unit][1]?(+dpi.value||300):0;
         for(let i=0;i<files.length;i++){const im=imgs[i];if(!im)continue;PM.busy.prog(i/files.length,files[i].name);const n={w:im.naturalWidth,h:im.naturalHeight};const t=target(n);if(!t)throw new PM.PMError('Enter a width or height.','No size');
